@@ -38,6 +38,14 @@ struct Worker {
 /// de 350 ms para que KWin lo enumere se paga una vez, no en cada dictada).
 type SharedTyper = Arc<Mutex<Option<typer::Typer>>>;
 
+/// Suelta el modelo y devuelve al SO la memoria que el allocator retiene.
+fn drop_model(asr_loaded: &mut Option<Arc<Asr>>) {
+    *asr_loaded = None;
+    unsafe {
+        libc::malloc_trim(0);
+    }
+}
+
 fn type_with_shared(shared: &SharedTyper, text: &str) -> Result<(), String> {
     let mut guard = shared.lock().map_err(|_| "teclado virtual bloqueado".to_string())?;
     if guard.is_none() {
@@ -263,6 +271,7 @@ fn begin_dictation(
         match Asr::load(&cfg.language, cfg.threads) {
             Ok(a) => {
                 *asr_loaded = Some(Arc::new(a));
+                unsafe { libc::malloc_trim(0); }
                 state.model_loaded = true;
             }
             Err(e) => {
@@ -310,7 +319,9 @@ fn apply_cfg_to_state(cfg: &Config, state: &mut RuntimeState) {
 fn sync_model(cfg: &Config, asr_loaded: &mut Option<Arc<Asr>>, state: &mut RuntimeState) {
     apply_cfg_to_state(cfg, state);
     if cfg.model_load == ModelLoad::Ondemand {
-        *asr_loaded = None;
+        if asr_loaded.is_some() {
+            drop_model(asr_loaded);
+        }
         state.model_loaded = false;
         state.message.clear();
         return;
@@ -332,7 +343,7 @@ fn sync_model(cfg: &Config, asr_loaded: &mut Option<Arc<Asr>>, state: &mut Runti
                 state.message.clear();
             }
             Err(e) => {
-                *asr_loaded = None;
+                drop_model(asr_loaded);
                 state.model_loaded = false;
                 // si solo falta el pack, es un aviso de "sin modelo", no un error grave
                 if e.starts_with("falta") {
@@ -485,7 +496,7 @@ pub fn run() -> Result<(), String> {
                 state.hud_anchor = cfg.hud_anchor.clone();
                 state.icon_theme = cfg.icon_theme.clone();
                 if cfg.model_load == ModelLoad::Ondemand {
-                    asr_loaded = None;
+                    drop_model(&mut asr_loaded);
                     state.model_loaded = false;
                 } else {
                     sync_model(&cfg, &mut asr_loaded, &mut state);
@@ -501,7 +512,7 @@ pub fn run() -> Result<(), String> {
                     }
                     "unload" => {
                         if worker.is_none() && state.state == "idle" && state.model_loaded {
-                            asr_loaded = None;
+                            drop_model(&mut asr_loaded);
                             state.model_loaded = false;
                             state.state = "unloaded".into();
                             state.message.clear();
