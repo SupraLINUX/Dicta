@@ -2,12 +2,14 @@ import QtQuick
 import QtQuick.Layouts
 import org.kde.kcmutils as KCM
 import org.kde.kirigami as Kirigami
+import org.kde.kirigami.dialogs as KDialogs
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.plasma5support as Plasma5Support
 
-// Página de configuración de Dicta (KCM.SimpleKCM): idioma/packs, tecla PTT,
-// modo, micrófono, salida y carga del modelo. La fuente de verdad es
+// Página de configuración de Dicta (KCM.SimpleKCM). La fuente de verdad es
 // ~/.config/dicta/config.json; se lee/escribe con el CLI `dicta`.
+// El idioma se elige en un diálogo aparte con buscador (nada de ComboBox
+// gigantes dentro del scroll de la página).
 KCM.SimpleKCM {
     id: page
 
@@ -27,6 +29,10 @@ KCM.SimpleKCM {
 
     property bool loading: true
     property bool wantSyncSelection: false
+
+    // --- diálogo de idiomas ---
+    property string dialogLang: "es"
+    property string dialogSearch: ""
 
     // --- estado de descarga ---
     property bool downloading: false
@@ -55,36 +61,29 @@ KCM.SimpleKCM {
         { code: 70, label: "Bloq Despl" }
     ]
 
-    readonly property var packForSelected: {
-        if (!modelsData || !modelsData.packs) {
-            return null;
+    readonly property var selectedPack: packForLanguage(selectedLang)
+    readonly property var dialogPack: packForLanguage(dialogLang)
+    readonly property bool dialogInstalled: dialogPack ? dialogPack.installed : false
+    readonly property var filteredLanguages: {
+        const q = dialogSearch.trim().toLowerCase();
+        if (!q) {
+            return languageList;
         }
-        const lang = selectedLang.toLowerCase();
-        const base = lang.split("-")[0];
-        for (let i = 0; i < modelsData.packs.length; i++) {
-            const p = modelsData.packs[i];
-            if (p.languages.some(l => l.code.toLowerCase() === lang)) {
-                return p;
-            }
-        }
-        for (let i = 0; i < modelsData.packs.length; i++) {
-            const p = modelsData.packs[i];
-            if (p.languages.some(l => l.code.toLowerCase().split("-")[0] === base)) {
-                return p;
-            }
-        }
-        return null;
+        return languageList.filter(function(e) {
+            return e.name.toLowerCase().indexOf(q) >= 0
+                || e.code.toLowerCase().indexOf(q) >= 0
+                || e.pack.toLowerCase().indexOf(q) >= 0;
+        });
     }
-    readonly property bool packInstalled: packForSelected ? packForSelected.installed : false
-    readonly property var packOtherLangs: {
+    readonly property var dialogPackOtherLangs: {
         const names = [];
-        const p = packForSelected;
+        const p = dialogPack;
         if (!p || !p.installed) {
             return names;
         }
         for (let i = 0; i < p.languages.length; i++) {
             const l = p.languages[i];
-            if (l.code !== selectedLang) {
+            if (l.code !== dialogLang) {
                 names.push(l.name);
             }
         }
@@ -112,6 +111,40 @@ KCM.SimpleKCM {
     Component.onCompleted: {
         exec.connectSource("dicta config shell");
         exec.connectSource("dicta sources");
+    }
+
+    function packForLanguage(lang) {
+        if (!modelsData || !modelsData.packs || !lang) {
+            return null;
+        }
+        const l = lang.toLowerCase();
+        const base = l.split("-")[0];
+        for (let i = 0; i < modelsData.packs.length; i++) {
+            const p = modelsData.packs[i];
+            if (p.languages.some(function(x) { return x.code.toLowerCase() === l; })) {
+                return p;
+            }
+        }
+        for (let i = 0; i < modelsData.packs.length; i++) {
+            const p = modelsData.packs[i];
+            if (p.languages.some(function(x) { return x.code.toLowerCase().split("-")[0] === base; })) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    function languageLabel(code) {
+        const e = languageList.find(function(x) { return x.code === code; });
+        return e ? e.name + " (" + e.code + ")" : code;
+    }
+
+    function selectedLanguageText() {
+        let s = languageLabel(selectedLang);
+        if (selectedPack && !selectedPack.installed) {
+            s += " · " + i18n("sin modelo");
+        }
+        return s;
     }
 
     function shq(s) {
@@ -178,14 +211,14 @@ KCM.SimpleKCM {
                 list.push({
                     code: l.code,
                     name: l.name,
-                    label: l.name + " (" + l.code + ")" + (p.installed ? "  ✓" : ""),
                     pack: p.id,
-                    installed: p.installed
+                    installed: p.installed,
+                    sizeMiB: p.size_mib
                 });
             }
         }
         languageList = list;
-        if (!list.some(e => e.code === selectedLang)) {
+        if (!list.some(function(e) { return e.code === selectedLang; })) {
             selectedLang = cfg.language || "es";
         }
         syncSelections();
@@ -222,13 +255,6 @@ KCM.SimpleKCM {
         modeCombo.currentIndex = pttMode === "toggle" ? 1 : 0;
         outputCombo.currentIndex = outputMode === "paste" ? 1 : 0;
         loadCombo.currentIndex = modelLoad === "ondemand" ? 1 : 0;
-        if (languageList.length > 0) {
-            let li = languageList.findIndex(function(e) { return e.code === selectedLang; });
-            if (li < 0) {
-                li = 0;
-            }
-            langCombo.currentIndex = li;
-        }
         if (sourcesList.length > 0) {
             let mi = sourcesList.findIndex(function(s) { return s.name === mic; });
             if (mi < 0) {
@@ -272,6 +298,12 @@ KCM.SimpleKCM {
         xhr.send();
     }
 
+    function openLanguageDialog() {
+        dialogLang = selectedLang;
+        dialogSearch = "";
+        langDialog.open();
+    }
+
     function startDownload() {
         dlError = "";
         dlState = "starting";
@@ -281,20 +313,22 @@ KCM.SimpleKCM {
         dlTotal = 0;
         dlStartedMs = Date.now();
         downloading = true;
-        run("dicta download " + shq(selectedLang));
+        run("dicta download " + shq(dialogLang));
     }
 
     function removeModel() {
-        run("dicta remove " + shq(selectedLang));
+        run("dicta remove " + shq(dialogLang));
     }
 
-    function selectLanguage(index) {
-        if (index < 0 || index >= languageList.length) {
+    function useDialogLanguage() {
+        if (!dialogInstalled) {
             return;
         }
-        selectedLang = languageList[index].code;
-        dlError = "";
-        configurationChanged();
+        if (selectedLang !== dialogLang) {
+            selectedLang = dialogLang;
+            configurationChanged();
+        }
+        langDialog.close();
     }
 
     function saveConfig() {
@@ -335,99 +369,21 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: i18n("Idioma")
         }
 
-        PlasmaComponents3.ComboBox {
-            id: langCombo
+        RowLayout {
             Kirigami.FormData.label: i18n("Idioma del dictado:")
-            Layout.minimumWidth: Kirigami.Units.gridUnit * 18
-            model: page.languageList
-            textRole: "label"
-            enabled: !page.loading && page.languageList.length > 0
-            onActivated: function(index) {
-                page.selectLanguage(index);
-            }
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
 
-            // No instalado → botón Descargar
-            RowLayout {
-                visible: page.packForSelected !== null && !page.packInstalled && !page.downloading
-                spacing: Kirigami.Units.smallSpacing
-                PlasmaComponents3.Label {
-                    text: page.packForSelected
-                        ? i18n("El modelo de %1 no está descargado (%2 MiB).", page.languageList.length > 0 && langCombo.currentIndex >= 0 ? langCombo.text : page.selectedLang, page.packForSelected.size_mib)
-                        : ""
-                    opacity: 0.8
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                }
-                PlasmaComponents3.Button {
-                    text: page.dlState === "error" ? i18n("Reintentar") : i18n("Descargar")
-                    icon.name: "folder-download-symbolic"
-                    onClicked: page.startDownload()
-                }
-            }
-
-            // Error de descarga
             PlasmaComponents3.Label {
-                visible: page.dlState === "error" && page.dlError.length > 0 && !page.downloading
-                text: page.dlError
-                color: Kirigami.Theme.negativeTextColor
-                wrapMode: Text.WordWrap
-                Layout.fillWidth: true
-                font.pointSize: 9
+                text: page.selectedLanguageText()
+                font.weight: Font.DemiBold
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 12
+                elide: Text.ElideRight
             }
-
-            // Descargando → barra de progreso
-            ColumnLayout {
-                visible: page.downloading
-                Layout.fillWidth: true
-                spacing: 2
-                PlasmaComponents3.Label {
-                    text: page.dlState === "unpacking"
-                        ? i18n("Descomprimiendo %1…", page.dlFile)
-                        : (page.dlFile.length > 0
-                            ? i18n("Descargando %1 — %2 % (%3 / %4 MiB)", page.dlFile, Math.round(page.dlPercent), page.dlDoneMiB.toFixed(1), page.dlTotalMiB.toFixed(1))
-                            : i18n("Iniciando descarga…"))
-                    font.pointSize: 9
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                }
-                PlasmaComponents3.ProgressBar {
-                    Layout.fillWidth: true
-                    from: 0
-                    to: 100
-                    value: page.dlPercent
-                }
-            }
-
-            // Instalado → borrar (cualquier pack se puede borrar)
-            RowLayout {
-                visible: page.packInstalled && !page.downloading
-                spacing: Kirigami.Units.smallSpacing
-                PlasmaComponents3.Label {
-                    text: page.packInstalled && page.packForSelected
-                        ? i18n("Modelo instalado (%1 MiB).", page.packForSelected.size_mib)
-                        : ""
-                    opacity: 0.8
-                    Layout.fillWidth: true
-                }
-                PlasmaComponents3.Button {
-                    text: i18n("Borrar modelo")
-                    icon.name: "edit-delete-symbolic"
-                    onClicked: page.removeModel()
-                }
-            }
-
-            PlasmaComponents3.Label {
-                visible: page.packOtherLangs.length > 0
-                text: i18n("Este pack también incluye: %1", page.packOtherLangs.join(", "))
-                opacity: 0.55
-                font.pointSize: 8
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
+            PlasmaComponents3.Button {
+                text: i18n("Cambiar…")
+                icon.name: "configure-symbolic"
+                enabled: !page.loading
+                onClicked: page.openLanguageDialog()
             }
         }
 
@@ -503,4 +459,157 @@ KCM.SimpleKCM {
         }
     }
 
+    // ── Diálogo para elegir idioma / descargar / borrar packs ──────────────
+    KDialogs.Dialog {
+        id: langDialog
+        title: i18n("Elegir idioma")
+        preferredWidth: Kirigami.Units.gridUnit * 24
+        padding: 0
+
+        onOpened: {
+            page.dialogLang = page.selectedLang;
+            page.dialogSearch = "";
+            searchField.text = "";
+        }
+
+        ColumnLayout {
+            spacing: 0
+
+            PlasmaComponents3.TextField {
+                id: searchField
+                Layout.fillWidth: true
+                Layout.margins: Kirigami.Units.smallSpacing
+                placeholderText: i18n("Buscar idioma…")
+                onTextChanged: page.dialogSearch = text
+            }
+
+            Kirigami.Separator { Layout.fillWidth: true }
+
+            ListView {
+                id: langList
+                Layout.fillWidth: true
+                implicitHeight: Kirigami.Units.gridUnit * 15
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: page.filteredLanguages
+                PlasmaComponents3.ScrollBar.vertical: PlasmaComponents3.ScrollBar { }
+
+                delegate: PlasmaComponents3.ItemDelegate {
+                    id: langItem
+                    required property var modelData
+                    width: langList.width
+                    highlighted: modelData.code === page.dialogLang
+                    onClicked: page.dialogLang = modelData.code
+
+                    contentItem: RowLayout {
+                        spacing: Kirigami.Units.smallSpacing
+                        PlasmaComponents3.Label {
+                            text: langItem.modelData.name
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            font.weight: langItem.modelData.code === page.dialogLang ? Font.DemiBold : Font.Normal
+                        }
+                        PlasmaComponents3.Label {
+                            text: langItem.modelData.code
+                            opacity: 0.55
+                            font.pointSize: 8
+                        }
+                        PlasmaComponents3.Label {
+                            text: langItem.modelData.installed ? "✓" : i18n("%1 MiB", langItem.modelData.sizeMiB)
+                            color: langItem.modelData.installed ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.textColor
+                            opacity: langItem.modelData.installed ? 1.0 : 0.55
+                            font.pointSize: 8
+                        }
+                    }
+                }
+            }
+
+            Kirigami.Separator { Layout.fillWidth: true }
+
+            // Panel inferior: estado del idioma elegido + acciones
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.margins: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+
+                        PlasmaComponents3.Label {
+                            text: page.languageLabel(page.dialogLang)
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                        PlasmaComponents3.Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            font.pointSize: 8
+                            opacity: 0.7
+                            text: {
+                                if (!page.dialogPack) {
+                                    return "";
+                                }
+                                if (page.downloading) {
+                                    return page.dlState === "unpacking"
+                                        ? i18n("Descomprimiendo %1…", page.dlFile)
+                                        : i18n("Descargando %1 — %2 % (%3 / %4 MiB)", page.dlFile, Math.round(page.dlPercent), page.dlDoneMiB.toFixed(1), page.dlTotalMiB.toFixed(1));
+                                }
+                                if (page.dialogInstalled) {
+                                    let s = i18n("Instalado (%1 MiB)", page.dialogPack.size_mib);
+                                    if (page.dialogPackOtherLangs.length > 0) {
+                                        s += " · " + i18n("también: %1", page.dialogPackOtherLangs.join(", "));
+                                    }
+                                    return s;
+                                }
+                                return i18n("No descargado (%1 MiB)", page.dialogPack.size_mib);
+                            }
+                        }
+                    }
+
+                    // Descargar (si no está) / Usar (si está)
+                    PlasmaComponents3.Button {
+                        visible: !page.downloading && !page.dialogInstalled
+                        text: page.dlState === "error" ? i18n("Reintentar") : i18n("Descargar")
+                        icon.name: "folder-download-symbolic"
+                        onClicked: page.startDownload()
+                    }
+                    PlasmaComponents3.Button {
+                        visible: !page.downloading && page.dialogInstalled
+                        text: i18n("Usar")
+                        icon.name: "dialog-ok-apply-symbolic"
+                        onClicked: page.useDialogLanguage()
+                    }
+                    PlasmaComponents3.Button {
+                        visible: !page.downloading && page.dialogInstalled
+                        text: i18n("Borrar modelo")
+                        icon.name: "edit-delete-symbolic"
+                        onClicked: page.removeModel()
+                    }
+                }
+
+                PlasmaComponents3.ProgressBar {
+                    Layout.fillWidth: true
+                    visible: page.downloading
+                    from: 0
+                    to: 100
+                    value: page.dlPercent
+                }
+
+                PlasmaComponents3.Label {
+                    Layout.fillWidth: true
+                    visible: page.dlState === "error" && page.dlError.length > 0 && !page.downloading
+                    text: page.dlError
+                    color: Kirigami.Theme.negativeTextColor
+                    wrapMode: Text.WordWrap
+                    font.pointSize: 8
+                }
+            }
+        }
+    }
 }
