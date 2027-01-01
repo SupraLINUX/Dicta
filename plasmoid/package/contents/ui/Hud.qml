@@ -1,14 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Window
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents3
-import org.kde.layershell 1.0 as LayerShell
 
-// Cápsula flotante opcional (se activa en Configuraciones). Aparece mientras
-// se dicta, en la posición elegida (esquina, borde o centro) y siguiendo el
-// tema claro/oscuro del sistema.
-Window {
+// Cápsula flotante opcional (se activa en Configuraciones). Usa PlasmaCore.Dialog
+// para heredar del tema de Plasma el fondo (color/transparencia), el
+// desenfoque detrás (si el tema lo tiene activado) y la sombra.
+PlasmaCore.Dialog {
     id: hud
 
     property string state: "idle"
@@ -29,105 +28,41 @@ Window {
     readonly property bool active: state === "recording" || state === "transcribing"
     visible: showHud && active
 
-    width: 460
-    height: 78
-    flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus | Qt.Tool
-    color: "transparent"
+    location: PlasmaCore.Types.Floating
+    type: PlasmaCore.Dialog.Tooltip
+    backgroundHints: PlasmaCore.Dialog.StandardBackground
+    hideOnWindowDeactivate: false
+    flags: Qt.WindowDoesNotAcceptFocus
 
-    // Anclas nativas de layer-shell: el compositor posiciona la superficie
-    // pegada a los bordes/esquinas (y respeta la zona reservada del panel).
-    LayerShell.Window.layer: LayerShell.Window.LayerOverlay
-    LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
-    LayerShell.Window.exclusionZone: -1
-
-    function applyPosition() {
-        const m = 18;
-        let a = 0;
-        let margins = ({ left: 0, top: 0, right: 0, bottom: 0 });
-        if (anchor === "center") {
-            // centrada en el área libre (descontando los paneles)
-            const sw = (screen && screen.width) ? screen.width : 1920;
-            const sh = (screen && screen.height) ? screen.height : 1080;
-            a = LayerShell.Window.AnchorTop | LayerShell.Window.AnchorLeft;
-            margins.left = Math.max(0, panelLeft + Math.round((sw - panelLeft - panelRight - width) / 2));
-            margins.top = Math.max(0, panelTop + Math.round((sh - panelTop - panelBottom - height) / 2));
-        } else {
-            if (anchor === "top-left" || anchor === "top" || anchor === "top-right") {
-                a |= LayerShell.Window.AnchorTop;
-                margins.top = m + panelTop;
-            }
-            if (anchor === "bottom-left" || anchor === "bottom" || anchor === "bottom-right") {
-                a |= LayerShell.Window.AnchorBottom;
-                margins.bottom = m + panelBottom;
-            }
-            if (anchor === "top-left" || anchor === "left" || anchor === "bottom-left") {
-                a |= LayerShell.Window.AnchorLeft;
-                margins.left = m + panelLeft;
-            }
-            if (anchor === "top-right" || anchor === "right" || anchor === "bottom-right") {
-                a |= LayerShell.Window.AnchorRight;
-                margins.right = m + panelRight;
-            }
-        }
-        LayerShell.Window.anchors = a;
-        LayerShell.Window.margins = margins;
-    }
-
-    onAnchorChanged: applyPosition()
-    onPanelTopChanged: applyPosition()
-    onPanelBottomChanged: applyPosition()
-    onPanelLeftChanged: applyPosition()
-    onPanelRightChanged: applyPosition()
-    onWidthChanged: applyPosition()
-    onHeightChanged: applyPosition()
-    onScreenChanged: applyPosition()
-    onVisibleChanged: {
-        if (visible) {
-            applyPosition();
-        }
-    }
-    Component.onCompleted: applyPosition()
-
-    Rectangle {
-        id: pill
-        anchors.fill: parent
-        anchors.leftMargin: 4
-        anchors.topMargin: 4
-        anchors.bottomMargin: 4
-        anchors.rightMargin: 18
-        radius: height / 2
-        // Sigue el esquema claro/oscuro del sistema (Kirigami.Theme)
-        color: Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g,
-                       Kirigami.Theme.backgroundColor.b, 0.94)
-        border.width: 1
-        border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
-                              Kirigami.Theme.textColor.b, 0.18)
+    mainItem: Item {
+        id: content
+        width: 430
+        height: 48
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 16
+            anchors.leftMargin: 2
+            anchors.rightMargin: 2
             spacing: 12
 
             Item {
-                Layout.preferredWidth: 44
-                Layout.preferredHeight: 44
+                Layout.preferredWidth: 40
+                Layout.preferredHeight: 40
                 Layout.alignment: Qt.AlignVCenter
 
                 Rectangle {
                     anchors.centerIn: parent
-                    width: 44
-                    height: 44
-                    radius: 22
+                    width: 40
+                    height: 40
+                    radius: 20
                     color: hud.state === "recording" ? "#ff453a" : "#0a84ff"
                     scale: hud.state === "recording" ? 1.0 + hud.level * 0.09 : 1.0
                     Behavior on scale { NumberAnimation { duration: 70 } }
                 }
-                // Mismo tema que el icono del panel/tray
                 Loader {
                     anchors.centerIn: parent
-                    width: 28
-                    height: 24
+                    width: 26
+                    height: 22
                     sourceComponent: hud.iconTheme === "wave"
                         ? waveIcon
                         : (hud.iconTheme === "aura" ? auraIcon : barsIcon)
@@ -158,47 +93,91 @@ Window {
                 }
             }
         }
+
+
+        Component {
+            id: barsIcon
+            Waveform {
+                anchors.fill: parent
+                recording: hud.state === "recording"
+                transcribing: hud.state === "transcribing"
+                level: hud.level
+                barColor: "white"
+            }
+        }
+        Component {
+            id: waveIcon
+            DictaIcon {
+                anchors.fill: parent
+                theme: "wave"
+                recording: hud.state === "recording"
+                transcribing: hud.state === "transcribing"
+                level: hud.level
+                idleColor: "#ffffff"
+                activeColor: "#ffffff"
+            }
+        }
+        Component {
+            id: auraIcon
+            Item {
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    width: 18
+                    height: 18
+                    source: "audio-input-microphone-symbolic"
+                    color: "white"
+                }
+            }
+        }
     }
+
+    function applyPosition() {
+        const sw = (screen && screen.width) ? screen.width : 1920;
+        const sh = (screen && screen.height) ? screen.height : 1080;
+        const w = width;
+        const h = height;
+        const m = 18;
+        let x;
+        let y;
+        if (anchor === "top-left" || anchor === "left" || anchor === "bottom-left") {
+            x = m + panelLeft;
+        } else if (anchor === "top-right" || anchor === "right" || anchor === "bottom-right") {
+            x = sw - w - m - panelRight;
+        } else {
+            x = panelLeft + (sw - panelLeft - panelRight - w) / 2;
+        }
+        if (anchor === "top-left" || anchor === "top" || anchor === "top-right") {
+            y = m + panelTop;
+        } else if (anchor === "bottom-left" || anchor === "bottom" || anchor === "bottom-right") {
+            y = sh - h - m - panelBottom;
+        } else {
+            y = panelTop + (sh - panelTop - panelBottom - h) / 2;
+        }
+        x = Math.max(0, Math.min(Math.round(x), Math.max(0, sw - w)));
+        y = Math.max(0, Math.min(Math.round(y), Math.max(0, sh - h)));
+        hud.x = x;
+        hud.y = y;
+    }
+
+    onAnchorChanged: applyPosition()
+    onPanelTopChanged: applyPosition()
+    onPanelBottomChanged: applyPosition()
+    onPanelLeftChanged: applyPosition()
+    onPanelRightChanged: applyPosition()
+    onWidthChanged: applyPosition()
+    onHeightChanged: applyPosition()
+    onScreenChanged: applyPosition()
+    onVisibleChanged: {
+        if (visible) {
+            Qt.callLater(applyPosition);
+        }
+    }
+    Component.onCompleted: Qt.callLater(applyPosition)
 
     function liveLine() {
         var tail = committedText.length > 90 ? committedText.slice(committedText.length - 90) : committedText;
         var p = partialText || "";
         var line = p.length > 0 ? (tail.length > 0 ? tail + " " + p : p) : tail;
         return line.replace(/\s+/g, " ").trim();
-    }
-
-    Component {
-        id: barsIcon
-        Waveform {
-            anchors.fill: parent
-            recording: hud.state === "recording"
-            transcribing: hud.state === "transcribing"
-            level: hud.level
-            barColor: "white"
-        }
-    }
-    Component {
-        id: waveIcon
-        DictaIcon {
-            anchors.fill: parent
-            theme: "wave"
-            recording: hud.state === "recording"
-            transcribing: hud.state === "transcribing"
-            level: hud.level
-            idleColor: "#ffffff"
-            activeColor: "#ffffff"
-        }
-    }
-    Component {
-        id: auraIcon
-        Item {
-            Kirigami.Icon {
-                anchors.centerIn: parent
-                width: 18
-                height: 18
-                source: "audio-input-microphone-symbolic"
-                color: "white"
-            }
-        }
     }
 }
