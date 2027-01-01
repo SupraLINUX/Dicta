@@ -56,7 +56,7 @@ impl Default for Config {
             output_mode: OutputMode::Type,
             mic: String::new(),
             hud: false,
-            icon_theme: "bars".into(),
+            icon_theme: "aura".into(),
             model_load: ModelLoad::Always,
             threads: 0,
             beam: 0,

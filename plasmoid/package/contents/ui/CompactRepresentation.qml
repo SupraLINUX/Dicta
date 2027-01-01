@@ -10,7 +10,7 @@ MouseArea {
 
     property string daemonState: "offline"
     property real level: 0
-    property string iconTheme: "bars"
+    property string iconTheme: "aura"
 
     readonly property bool recording: daemonState === "recording"
     readonly property bool transcribing: daemonState === "transcribing"

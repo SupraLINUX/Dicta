@@ -26,7 +26,7 @@ KCM.SimpleKCM {
     property string outputMode: "type"
     property string mic: ""
     property bool hud: false
-    property string iconTheme: "bars"
+    property string iconTheme: "aura"
     property string modelLoad: "always"
 
     property bool loading: true
@@ -197,7 +197,7 @@ KCM.SimpleKCM {
         outputMode = parsed.output_mode || "type";
         mic = parsed.mic || "";
         hud = parsed.hud === "true";
-        iconTheme = parsed.icon_theme || "bars";
+        iconTheme = parsed.icon_theme || "aura";
         modelLoad = parsed.model_load || "always";
         loading = false;
         syncSelections();
@@ -355,7 +355,7 @@ KCM.SimpleKCM {
         if (hud !== (cfg.hud === "true")) {
             run("dicta config set hud " + shq(hud ? "true" : "false"));
         }
-        if (iconTheme !== (cfg.icon_theme || "bars")) {
+        if (iconTheme !== (cfg.icon_theme || "aura")) {
             run("dicta config set icon_theme " + shq(iconTheme));
         }
         if (modelLoad !== cfg.model_load) {
@@ -460,7 +460,7 @@ KCM.SimpleKCM {
             id: iconThemeCombo
             Kirigami.FormData.label: i18n("Tema del icono:")
             Layout.minimumWidth: Kirigami.Units.gridUnit * 18
-            model: [i18n("Barras"), i18n("Onda"), i18n("Aura (círculo con halo)")]
+            model: [i18n("Barras"), i18n("Onda"), i18n("Aura (círculo con halo, por defecto)")]
             enabled: !page.loading
             onActivated: function(index) {
                 page.iconTheme = index === 1 ? "wave" : (index === 2 ? "aura" : "bars");

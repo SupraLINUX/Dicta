@@ -8,7 +8,7 @@ import org.kde.kirigami as Kirigami
 Item {
     id: root
 
-    property string theme: "bars"
+    property string theme: "aura"
     property bool recording: false
     property bool transcribing: false
     readonly property bool active: recording || transcribing
@@ -139,7 +139,7 @@ Item {
                 Canvas {
                     id: auraCanvas
                     anchors.centerIn: parent
-                    width: Math.min(root.width, root.height) * 2.0
+                    width: Math.min(root.width, root.height) * 1.85
                     height: width
                     property real ph: root.phase
                     property real lvl: root.shownLevel
@@ -186,7 +186,8 @@ Item {
 
                 Rectangle {
                     anchors.centerIn: parent
-                    width: Math.min(root.width, root.height) * 0.78
+                    // ~22 px: el mismo tamaño que los iconos de la bandeja de Plasma
+                    width: Math.min(root.width, root.height) * 0.98
                     height: width
                     radius: width / 2
                     color: root.stateColor

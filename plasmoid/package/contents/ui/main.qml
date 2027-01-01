@@ -15,7 +15,7 @@ PlasmoidItem {
     property string language: ""
     property bool modelLoaded: false
     property bool hudEnabled: false
-    property string iconTheme: "bars"
+    property string iconTheme: "aura"
 
     readonly property bool daemonBusy: daemonState === "recording" || daemonState === "transcribing"
 
@@ -63,7 +63,7 @@ PlasmoidItem {
                 root.language = s.language || "";
                 root.modelLoaded = !!s.model_loaded;
                 root.hudEnabled = !!s.hud;
-                root.iconTheme = s.icon_theme || "bars";
+                root.iconTheme = s.icon_theme || "aura";
             } catch (e) {
                 // salida vacía o archivo a medio escribir: se reintenta en el próximo tick
             }

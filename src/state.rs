@@ -36,7 +36,7 @@ impl Default for RuntimeState {
             level: 0.0,
             model_loaded: false,
             hud: false,
-            icon_theme: "bars".into(),
+            icon_theme: "aura".into(),
             message: String::new(),
             updated_ms: 0,
         }
