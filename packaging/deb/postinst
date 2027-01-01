@@ -1,0 +1,36 @@
+#!/bin/sh
+set -e
+
+# Usuario de escritorio que instaló el paquete (o el primero con uid normal)
+DESKTOP_USER="${SUDO_USER:-}"
+if [ -z "$DESKTOP_USER" ] || [ "$DESKTOP_USER" = "root" ]; then
+    DESKTOP_USER="$(awk -F: '$3 >= 1000 && $3 < 60000 {print $1; exit}' /etc/passwd 2>/dev/null || true)"
+fi
+
+# Reglas udev: /dev/uinput y /dev/input/event* accesibles para el usuario
+if command -v udevadm >/dev/null 2>&1; then
+    udevadm control --reload-rules >/dev/null 2>&1 || true
+    udevadm trigger --subsystem-match=misc --subsystem-match=input >/dev/null 2>&1 || true
+fi
+
+if [ -n "$DESKTOP_USER" ] && id "$DESKTOP_USER" >/dev/null 2>&1; then
+    # Agregar al grupo input (PTT por evdev y escritura en uinput)
+    if ! id -nG "$DESKTOP_USER" 2>/dev/null | tr ' ' '\n' | grep -qx input; then
+        if command -v usermod >/dev/null 2>&1; then
+            usermod -aG input "$DESKTOP_USER" >/dev/null 2>&1 || true
+            echo "Dicta: se agregó a '$DESKTOP_USER' al grupo input."
+            echo "Dicta: cerrá sesión y volvé a entrar para que el dictado por tecla funcione."
+        fi
+    fi
+
+    # Servicio de usuario: habilitar/arrancar si hay una sesión activa
+    uid="$(id -u "$DESKTOP_USER" 2>/dev/null || true)"
+    if [ -n "$uid" ] && [ -S "/run/user/$uid/bus" ]; then
+        runuser -u "$DESKTOP_USER" -- env XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" systemctl --user daemon-reload >/dev/null 2>&1 || true
+        runuser -u "$DESKTOP_USER" -- env XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" systemctl --user enable dicta.service >/dev/null 2>&1 || true
+        runuser -u "$DESKTOP_USER" -- env XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" systemctl --user restart dicta.service >/dev/null 2>&1 || true
+    fi
+fi
+
+echo "Dicta: para descargar los modelos de voz abrí Configuraciones del widget o ejecutá: dicta download es"
+exit 0

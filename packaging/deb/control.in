@@ -1,0 +1,14 @@
+Package: dicta
+Version: @VERSION@
+Section: utils
+Priority: optional
+Architecture: @ARCH@
+Maintainer: chmodmasx <chmodmasx@gmail.com>
+Installed-Size: @SIZE@
+Depends: pipewire-bin, pulseaudio-utils, qdbus-qt6, curl, libxkbcommon0, libc6, libgcc-s1
+Recommends: libnotify-bin, plasma-workspace | plasma-desktop
+Description: Dictado por voz local y simple para KDE Plasma 6 (TinyASR)
+ Dicta es un sistema de dictado por voz local para KDE Plasma 6 en Wayland:
+ apretas una tecla (o haces clic en el icono del panel), hablas y el texto
+ aparece donde tengas el cursor. Usa modelos TinyASR (INT4) con Silero VAD,
+ sin GPU y sin enviar audio a la nube.

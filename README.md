@@ -105,3 +105,8 @@ para `/dev/uinput` y descarga los packs de español e inglés.
 - [tinyasr](https://github.com/dkaraush/tinyasr) por dkaraush — Apache-2.0.
 - Modelos TinyASR de [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) — Apache-2.0.
 - Silero VAD — MIT.
+
+## Licencia
+
+Dicta se distribuye bajo la **Apache License 2.0** (ver [LICENSE](LICENSE) y [NOTICE](NOTICE)).
+El código de `tinyasr` incluido en `vendor/tinyasr/` es Apache-2.0; los modelos TinyASR son Apache-2.0 y Silero VAD es MIT.

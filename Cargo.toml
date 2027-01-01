@@ -3,7 +3,8 @@ name = "dicta"
 version = "0.1.0"
 edition = "2021"
 description = "Dictado por voz local, simple y bonito para KDE Plasma 6 (Wayland) sobre TinyASR"
-license = "GPL-3.0-or-later"
+license = "Apache-2.0"
+authors = ["chmodmasx <chmodmasx@gmail.com>"]
 
 [[bin]]
 name = "dicta"

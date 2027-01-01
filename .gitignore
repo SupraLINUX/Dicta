@@ -5,3 +5,4 @@
 *.onnx.gz
 /models
 /download.json
+/dist

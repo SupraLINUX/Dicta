@@ -1,0 +1,13 @@
+Dicta
+Copyright 2027 chmodmasx
+
+This product includes software developed by third parties:
+
+- tinyasr (https://github.com/dkaraush/tinyasr), Copyright dkaraush,
+  licensed under the Apache License 2.0 (vendored under vendor/tinyasr).
+- TinyASR model files (https://huggingface.co/TelegramMessenger/TinyASR),
+  licensed under the Apache License 2.0 (downloaded at runtime).
+- Silero VAD (https://github.com/snakers4/silero-vad), MIT License
+  (downloaded at runtime).
+- Rust crates: ort, ndarray, tokenizers, serde, serde_json, flate2, evdev,
+  xkbcommon, clap, libc, hound (MIT and/or Apache-2.0 licenses).

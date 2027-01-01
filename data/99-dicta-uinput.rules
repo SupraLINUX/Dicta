@@ -1,4 +1,4 @@
-# Dicta: permite al grupo input escribir en el teclado virtual (uinput)
-# y leer los teclados para el push-to-talk (evdev).
-KERNEL=="uinput", SUBSYSTEM=="misc", MODE="0660", GROUP="input"
-SUBSYSTEM=="input", KERNEL=="event*", MODE="0660", GROUP="input"
+# Dicta: permite al usuario de la sesión / grupo input escribir en el teclado
+# virtual (uinput) y leer los teclados para el push-to-talk (evdev).
+KERNEL=="uinput", SUBSYSTEM=="misc", MODE="0660", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="input", KERNEL=="event*", MODE="0660", GROUP="input", TAG+="uaccess"
