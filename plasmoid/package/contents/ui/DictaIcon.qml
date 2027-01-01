@@ -16,7 +16,9 @@ Item {
 
     property color idleColor: Kirigami.Theme.textColor
     property color activeColor: Qt.darker(Kirigami.Theme.textColor, 1.9)
-    readonly property color stateColor: active ? activeColor : idleColor
+    // En reposo, una versión más clara/gris del color del tema; activo, oscuro.
+    readonly property color idleTint: Qt.rgba(idleColor.r, idleColor.g, idleColor.b, 0.62)
+    readonly property color stateColor: active ? activeColor : idleTint
     readonly property color onColor: {
         const c = stateColor;
         const lum = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
@@ -62,7 +64,7 @@ Item {
                 recording: root.recording
                 transcribing: root.transcribing
                 level: root.level
-                barColor: root.stateColor
+                barColor: root.active ? root.activeColor : root.idleColor
             }
         }
     }
