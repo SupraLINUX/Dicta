@@ -57,15 +57,15 @@ Pendiente para la próxima iteración:
 
 ## Instalación desde el .deb
 
-Descargá `dicta_0.1.1_amd64.deb` desde [Releases](https://github.com/SupraLINUX/Dicta/releases) e instalalo con:
+Descargá `dicta_0.1.2_amd64.deb` desde [Releases](https://github.com/SupraLINUX/Dicta/releases) e instalalo con:
 
 ```bash
-sudo apt install ./dicta_0.1.1_amd64.deb
+sudo apt install ./dicta_0.1.2_amd64.deb
 ```
 
 El `postinst` agrega tu usuario al grupo `input` (cerrá sesión y volvé a entrar para el PTT por tecla),
 instala la regla udev, el plasmoid y el servicio de usuario `dicta.service`.
-Los modelos (~30 MiB por pack) se descargan desde Configuraciones del widget o con `dicta download es` / `dicta download en`.
+Incluye los modelos de fábrica de español e inglés + Silero VAD (en `/usr/share/dicta/models/`); los demás idiomas (~30 MiB por pack) se descargan desde Configuraciones del widget o con `dicta download <idioma>`.
 
 ## Construir
 

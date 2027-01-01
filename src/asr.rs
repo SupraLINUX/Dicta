@@ -26,7 +26,10 @@ impl Asr {
         if !models::vad_installed() {
             return Err("falta el VAD (silero_vad.onnx)".into());
         }
-        let mut m = Models::load_file(models::pack_path(pack), models::vad_path())
+        let pack_file = models::pack_model_path(pack)
+            .ok_or_else(|| format!("falta el modelo de {}", catalog::lang_name(language)))?;
+        let vad_file = models::vad_model_path().ok_or_else(|| "falta el VAD (silero_vad.onnx)".to_string())?;
+        let mut m = Models::load_file(pack_file, vad_file)
             .map_err(|e| format!("no se pudo cargar el modelo: {e}"))?;
         let n = if threads == 0 { auto_threads() } else { threads.clamp(1, 32) };
         m.set_threads(n as usize);

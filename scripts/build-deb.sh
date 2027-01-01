@@ -35,6 +35,21 @@ cp -a plasmoid/package/. "$PLASMOID_DIR/"
 sed "s|__DICTA_BIN__|/usr/bin/dicta|g" data/dicta.service > "$ROOT/usr/lib/systemd/user/dicta.service"
 chmod 644 "$ROOT/usr/lib/systemd/user/dicta.service"
 install -m 644 data/99-dicta-uinput.rules "$ROOT/usr/lib/udev/rules.d/99-dicta-uinput.rules"
+
+# Modelos de fábrica: español (en-es-it-pt) + inglés (en-ru-uk) + Silero VAD
+MODELS_SRC="${MODELS_DIR:-$HOME/.local/share/dicta/models}"
+mkdir -p "$ROOT/usr/share/dicta/models"
+for f in en-es-it-pt.tzf en-ru-uk.tzf silero_vad.onnx; do
+    if [ ! -s "$MODELS_SRC/$f" ]; then
+        case "$f" in
+            en-ru-uk.tzf) lang=en ;;
+            *) lang=es ;;
+        esac
+        say "Descargando modelo faltante: $f…"
+        "$HERE/target/release/dicta" download "$lang" || { echo "No se pudo obtener $f" >&2; exit 1; }
+    fi
+    install -m 644 "$MODELS_SRC/$f" "$ROOT/usr/share/dicta/models/$f"
+done
 install -m 644 LICENSE "$ROOT/usr/share/doc/dicta/LICENSE"
 install -m 644 LICENSE "$ROOT/usr/share/doc/dicta/copyright"
 install -m 644 NOTICE "$ROOT/usr/share/doc/dicta/NOTICE"

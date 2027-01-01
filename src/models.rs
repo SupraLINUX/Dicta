@@ -26,12 +26,45 @@ pub fn pack_path(pack: &Pack) -> PathBuf {
     crate::config::models_dir().join(format!("{}.tzf", pack.id))
 }
 
+/// Modelos que vienen con el paquete del sistema (.deb).
+const SYSTEM_MODELS_DIR: &str = "/usr/share/dicta/models";
+
+fn non_empty(p: &std::path::Path) -> bool {
+    fs::metadata(p).map(|m| m.len() > 0).unwrap_or(false)
+}
+
+/// Ruta del pack: primero en ~/.local/share/dicta/models, si no en /usr/share/dicta/models.
+pub fn pack_model_path(pack: &Pack) -> Option<PathBuf> {
+    let user = pack_path(pack);
+    if non_empty(&user) {
+        return Some(user);
+    }
+    let sys = std::path::Path::new(SYSTEM_MODELS_DIR).join(format!("{}.tzf", pack.id));
+    if non_empty(&sys) {
+        return Some(sys);
+    }
+    None
+}
+
+/// Ruta del VAD: primero en ~/.local/share/dicta/models, si no en /usr/share/dicta/models.
+pub fn vad_model_path() -> Option<PathBuf> {
+    let user = vad_path();
+    if non_empty(&user) {
+        return Some(user);
+    }
+    let sys = std::path::Path::new(SYSTEM_MODELS_DIR).join("silero_vad.onnx");
+    if non_empty(&sys) {
+        return Some(sys);
+    }
+    None
+}
+
 pub fn pack_installed(pack: &Pack) -> bool {
-    fs::metadata(pack_path(pack)).map(|m| m.len() > 0).unwrap_or(false)
+    pack_model_path(pack).is_some()
 }
 
 pub fn vad_installed() -> bool {
-    fs::metadata(vad_path()).map(|m| m.len() > 0).unwrap_or(false)
+    vad_model_path().is_some()
 }
 
 pub fn installed_packs() -> Vec<&'static Pack> {
@@ -188,6 +221,12 @@ pub fn remove_for_language(lang_or_pack: &str) -> Result<Option<&'static Pack>, 
     };
     let path = pack_path(pack);
     if !path.exists() {
+        if pack_model_path(pack).is_some() {
+            return Err(format!(
+                "el modelo de {} viene instalado con el sistema y no se puede borrar",
+                catalog::lang_name(pack.languages.first().copied().unwrap_or(pack.id))
+            ));
+        }
         return Ok(None);
     }
     fs::remove_file(&path).map_err(|e| format!("no se pudo borrar {}: {e}", path.display()))?;

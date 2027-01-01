@@ -19,7 +19,7 @@ if [ -n "$DESKTOP_USER" ] && id "$DESKTOP_USER" >/dev/null 2>&1; then
         if command -v usermod >/dev/null 2>&1; then
             usermod -aG input "$DESKTOP_USER" >/dev/null 2>&1 || true
             echo "Dicta: se agregó a '$DESKTOP_USER' al grupo input."
-            echo "Dicta: cerrá sesión y volvé a entrar para que el dictado por tecla funcione."
+            echo "Dicta: Dicta ya funciona sin cerrar sesión (el servicio se re-ejecuta con sg input)."
         fi
     fi
 
@@ -32,5 +32,5 @@ if [ -n "$DESKTOP_USER" ] && id "$DESKTOP_USER" >/dev/null 2>&1; then
     fi
 fi
 
-echo "Dicta: para descargar los modelos de voz abrí Configuraciones del widget o ejecutá: dicta download es"
+echo "Dicta: incluye los modelos de español e inglés; podés descargar más idiomas desde Configuraciones del widget."
 exit 0
