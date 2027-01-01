@@ -155,25 +155,29 @@ Item {
                     onPaint: {
                         const ctx = getContext("2d");
                         ctx.clearRect(0, 0, width, height);
-                        if (!act) {
+                        // El halo nace recién con la voz: nada en reposo ni en
+                        // silencio mientras se graba.
+                        if (!rec) {
                             return;
                         }
                         const r = width / 2;
-                        const breath = 0.5 + 0.5 * Math.sin(ph * 0.55);
-                        let inten;
-                        if (rec) {
-                            inten = (0.35 + 0.65 * Math.min(1, lvl)) * (0.72 + 0.28 * breath);
-                        } else {
-                            inten = 0.45 + 0.25 * breath;
+                        // umbral por encima del ruido ambiente: el halo solo
+                        // aparece cuando hay voz de verdad
+                        const voice = Math.max(0, Math.min(1, (lvl - 0.20) / 0.45));
+                        if (voice <= 0.02) {
+                            return;
                         }
-                        const a = 0.16 + 0.34 * inten;
-                        const grad = ctx.createRadialGradient(r, r, r * 0.20, r, r, r);
+                        const breath = 0.5 + 0.5 * Math.sin(ph * 0.55);
+                        const inten = voice * (0.72 + 0.28 * breath);
+                        const a = 0.06 + 0.42 * inten;
+                        const rr = r * (0.70 + 0.30 * inten);
+                        const grad = ctx.createRadialGradient(r, r, rr * 0.20, r, r, rr);
                         grad.addColorStop(0.0, root.colorCss(col, a));
                         grad.addColorStop(0.5, root.colorCss(col, a * 0.45));
                         grad.addColorStop(1.0, root.colorCss(col, 0));
                         ctx.fillStyle = grad;
                         ctx.beginPath();
-                        ctx.arc(r, r, r, 0, Math.PI * 2);
+                        ctx.arc(r, r, rr, 0, Math.PI * 2);
                         ctx.fill();
                     }
                 }
@@ -184,8 +188,6 @@ Item {
                     height: width
                     radius: width / 2
                     color: root.stateColor
-                    scale: root.recording ? 1.0 + root.shownLevel * 0.07 : 1.0
-                    Behavior on scale { NumberAnimation { duration: 90 } }
 
                     Kirigami.Icon {
                         anchors.centerIn: parent
