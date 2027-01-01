@@ -4,7 +4,7 @@ Section: utils
 Priority: optional
 Architecture: @ARCH@
 Maintainer: chmodmasx <chmodmasx@gmail.com>
-Homepage: https://github.com/SupraLINUX/Dicta
+Homepage: https://github.com/SupraLINUX/SupraApps-Dicta
 Installed-Size: @SIZE@
 Depends: pipewire-bin, pulseaudio-utils, qdbus-qt6, curl, libxkbcommon0, libc6, libgcc-s1
 Recommends: libnotify-bin, plasma-workspace | plasma-desktop
