@@ -38,6 +38,8 @@ pub struct Config {
     pub mic: String,
     /// Mostrar la cápsula flotante (HUD) al dictar. Desactivada por defecto.
     pub hud: bool,
+    /// Tema del icono del panel: bars | wave | aura
+    pub icon_theme: String,
     pub model_load: ModelLoad,
     /// Hilos para tinyasr; 0 = automático.
     pub threads: u32,
@@ -54,6 +56,7 @@ impl Default for Config {
             output_mode: OutputMode::Type,
             mic: String::new(),
             hud: false,
+            icon_theme: "bars".into(),
             model_load: ModelLoad::Always,
             threads: 0,
             beam: 0,
@@ -150,6 +153,7 @@ impl Config {
             "output_mode" => serde_json::to_string(&self.output_mode).unwrap_or_default().trim_matches('"').to_string(),
             "mic" => self.mic.clone(),
             "hud" => self.hud.to_string(),
+            "icon_theme" => self.icon_theme.clone(),
             "model_load" => serde_json::to_string(&self.model_load).unwrap_or_default().trim_matches('"').to_string(),
             "threads" => self.threads.to_string(),
             "beam" => self.beam.to_string(),
@@ -189,6 +193,13 @@ impl Config {
                     "false" | "0" | "off" | "no" => false,
                     _ => return Err(format!("valor booleano inválido (true|false): {v}")),
                 }
+            }
+            "icon_theme" => {
+                let t = v.to_ascii_lowercase();
+                if !["bars", "wave", "aura"].contains(&t.as_str()) {
+                    return Err(format!("tema de icono inválido (bars|wave|aura): {v}"));
+                }
+                self.icon_theme = t;
             }
             "model_load" => {
                 self.model_load = match v.to_ascii_lowercase().as_str() {

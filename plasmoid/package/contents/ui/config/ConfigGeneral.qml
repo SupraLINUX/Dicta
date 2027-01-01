@@ -26,6 +26,7 @@ KCM.SimpleKCM {
     property string outputMode: "type"
     property string mic: ""
     property bool hud: false
+    property string iconTheme: "bars"
     property string modelLoad: "always"
 
     property bool loading: true
@@ -196,6 +197,7 @@ KCM.SimpleKCM {
         outputMode = parsed.output_mode || "type";
         mic = parsed.mic || "";
         hud = parsed.hud === "true";
+        iconTheme = parsed.icon_theme || "bars";
         modelLoad = parsed.model_load || "always";
         loading = false;
         syncSelections();
@@ -263,6 +265,7 @@ KCM.SimpleKCM {
         outputCombo.currentIndex = outputMode === "paste" ? 1 : 0;
         loadCombo.currentIndex = modelLoad === "ondemand" ? 1 : 0;
         hudCheck.checked = hud;
+        iconThemeCombo.currentIndex = iconTheme === "wave" ? 1 : (iconTheme === "aura" ? 2 : 0);
         if (sourcesList.length > 0) {
             let mi = sourcesList.findIndex(function(s) { return s.name === mic; });
             if (mi < 0) {
@@ -352,6 +355,9 @@ KCM.SimpleKCM {
         if (hud !== (cfg.hud === "true")) {
             run("dicta config set hud " + shq(hud ? "true" : "false"));
         }
+        if (iconTheme !== (cfg.icon_theme || "bars")) {
+            run("dicta config set icon_theme " + shq(iconTheme));
+        }
         if (modelLoad !== cfg.model_load) {
             run("dicta config set model_load " + shq(modelLoad));
         }
@@ -362,6 +368,7 @@ KCM.SimpleKCM {
             output_mode: outputMode,
             mic: mic,
             hud: hud ? "true" : "false",
+            icon_theme: iconTheme,
             model_load: modelLoad
         };
     }
@@ -445,6 +452,18 @@ KCM.SimpleKCM {
             enabled: !page.loading && page.sourcesList.length > 0
             onActivated: function(index) {
                 page.mic = page.sourcesList[index].name;
+                page.configurationChanged();
+            }
+        }
+
+        PlasmaComponents3.ComboBox {
+            id: iconThemeCombo
+            Kirigami.FormData.label: i18n("Tema del icono:")
+            Layout.minimumWidth: Kirigami.Units.gridUnit * 18
+            model: [i18n("Barras"), i18n("Onda"), i18n("Aura (círculo con halo)")]
+            enabled: !page.loading
+            onActivated: function(index) {
+                page.iconTheme = index === 1 ? "wave" : (index === 2 ? "aura" : "bars");
                 page.configurationChanged();
             }
         }

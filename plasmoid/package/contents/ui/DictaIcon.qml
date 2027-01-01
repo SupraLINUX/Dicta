@@ -1,0 +1,201 @@
+import QtQuick
+import org.kde.kirigami as Kirigami
+
+// Icono del panel con tres temas elegibles en Configuraciones:
+//   bars — barras (por defecto)
+//   wave — línea de onda continua
+//   aura — círculo con icono y halo suave que respira/brilla al hablar
+Item {
+    id: root
+
+    property string theme: "bars"
+    property bool recording: false
+    property bool transcribing: false
+    readonly property bool active: recording || transcribing
+    property real level: 0
+
+    property color idleColor: Kirigami.Theme.textColor
+    property color activeColor: Qt.darker(Kirigami.Theme.textColor, 1.9)
+    readonly property color stateColor: active ? activeColor : idleColor
+    readonly property color onColor: {
+        const c = stateColor;
+        const lum = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
+        return lum > 0.55 ? "#000000" : "#ffffff";
+    }
+
+    property real shownLevel: 0
+    property real phase: 0
+
+    onLevelChanged: {
+        if (recording) {
+            shownLevel = level;
+        }
+    }
+    onRecordingChanged: {
+        if (!recording) {
+            shownLevel = 0;
+        }
+    }
+    Behavior on shownLevel {
+        NumberAnimation { duration: 110; easing.type: Easing.OutQuad }
+    }
+
+    Timer {
+        interval: 55
+        repeat: true
+        running: root.active
+        onTriggered: root.phase += 0.5
+    }
+
+    function colorCss(c, alpha) {
+        return "rgba(" + Math.round(c.r * 255) + "," + Math.round(c.g * 255) + ","
+            + Math.round(c.b * 255) + "," + alpha + ")";
+    }
+
+    // ── Barras ──────────────────────────────────────────────────────────
+    Loader {
+        anchors.fill: parent
+        active: root.theme === "bars"
+        sourceComponent: Component {
+            Waveform {
+                anchors.fill: parent
+                recording: root.recording
+                transcribing: root.transcribing
+                level: root.level
+                barColor: root.stateColor
+            }
+        }
+    }
+
+    // ── Onda ────────────────────────────────────────────────────────────
+    Loader {
+        anchors.fill: parent
+        active: root.theme === "wave"
+        sourceComponent: Component {
+            Canvas {
+                id: waveCanvas
+                anchors.fill: parent
+                property real ph: root.phase
+                property real lvl: root.shownLevel
+                property color col: root.stateColor
+                property bool act: root.active
+                property bool rec: root.recording
+                onPhChanged: requestPaint()
+                onLvlChanged: requestPaint()
+                onColChanged: requestPaint()
+                onActChanged: requestPaint()
+                onRecChanged: requestPaint()
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+                Component.onCompleted: requestPaint()
+
+                onPaint: {
+                    const ctx = getContext("2d");
+                    ctx.clearRect(0, 0, width, height);
+                    const mid = height / 2;
+                    let amp;
+                    if (!act) {
+                        amp = height * 0.10;
+                    } else if (!rec) {
+                        amp = height * (0.14 + 0.05 * Math.sin(ph * 0.8));
+                    } else {
+                        const env = 0.10 + 0.34 * Math.min(1, lvl);
+                        amp = height * env * (0.85 + 0.15 * Math.sin(ph * 0.5));
+                    }
+                    ctx.strokeStyle = root.colorCss(col, 1);
+                    ctx.lineWidth = Math.max(1.4, height * 0.11);
+                    ctx.lineCap = "round";
+                    ctx.lineJoin = "round";
+                    ctx.beginPath();
+                    const n = 32;
+                    for (let i = 0; i <= n; i++) {
+                        const t = i / n;
+                        const x = t * width;
+                        const envelope = Math.sin(Math.PI * t); // 0 en bordes, 1 al centro
+                        const y = mid + Math.sin(t * Math.PI * 2 * 1.5 + ph * 1.3)
+                            * amp * (0.25 + 0.75 * envelope);
+                        if (i === 0) {
+                            ctx.moveTo(x, y);
+                        } else {
+                            ctx.lineTo(x, y);
+                        }
+                    }
+                    ctx.stroke();
+                }
+            }
+        }
+    }
+
+    // ── Aura ────────────────────────────────────────────────────────────
+    Loader {
+        anchors.fill: parent
+        active: root.theme === "aura"
+        sourceComponent: Component {
+            Item {
+                anchors.fill: parent
+
+                Canvas {
+                    id: auraCanvas
+                    anchors.centerIn: parent
+                    width: Math.min(root.width, root.height) * 2.0
+                    height: width
+                    property real ph: root.phase
+                    property real lvl: root.shownLevel
+                    property color col: Kirigami.Theme.highlightColor
+                    property bool act: root.active
+                    property bool rec: root.recording
+                    onPhChanged: requestPaint()
+                    onLvlChanged: requestPaint()
+                    onColChanged: requestPaint()
+                    onActChanged: requestPaint()
+                    onRecChanged: requestPaint()
+                    onVisibleChanged: requestPaint()
+                    Component.onCompleted: requestPaint()
+
+                    onPaint: {
+                        const ctx = getContext("2d");
+                        ctx.clearRect(0, 0, width, height);
+                        if (!act) {
+                            return;
+                        }
+                        const r = width / 2;
+                        const breath = 0.5 + 0.5 * Math.sin(ph * 0.55);
+                        let inten;
+                        if (rec) {
+                            inten = (0.35 + 0.65 * Math.min(1, lvl)) * (0.72 + 0.28 * breath);
+                        } else {
+                            inten = 0.45 + 0.25 * breath;
+                        }
+                        const a = 0.16 + 0.34 * inten;
+                        const grad = ctx.createRadialGradient(r, r, r * 0.20, r, r, r);
+                        grad.addColorStop(0.0, root.colorCss(col, a));
+                        grad.addColorStop(0.5, root.colorCss(col, a * 0.45));
+                        grad.addColorStop(1.0, root.colorCss(col, 0));
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.arc(r, r, r, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: Math.min(root.width, root.height) * 0.78
+                    height: width
+                    radius: width / 2
+                    color: root.stateColor
+                    scale: root.recording ? 1.0 + root.shownLevel * 0.07 : 1.0
+                    Behavior on scale { NumberAnimation { duration: 90 } }
+
+                    Kirigami.Icon {
+                        anchors.centerIn: parent
+                        width: parent.width * 0.62
+                        height: width
+                        source: "audio-input-microphone-symbolic"
+                        color: root.onColor
+                    }
+                }
+            }
+        }
+    }
+}

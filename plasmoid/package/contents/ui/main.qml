@@ -15,6 +15,7 @@ PlasmoidItem {
     property string language: ""
     property bool modelLoaded: false
     property bool hudEnabled: false
+    property string iconTheme: "bars"
 
     readonly property bool daemonBusy: daemonState === "recording" || daemonState === "transcribing"
 
@@ -33,6 +34,7 @@ PlasmoidItem {
         anchors.fill: parent
         daemonState: root.daemonState
         level: root.micLevel
+        iconTheme: root.iconTheme
     }
 
     Plasmoid.icon: "audio-input-microphone"
@@ -61,6 +63,7 @@ PlasmoidItem {
                 root.language = s.language || "";
                 root.modelLoaded = !!s.model_loaded;
                 root.hudEnabled = !!s.hud;
+                root.iconTheme = s.icon_theme || "bars";
             } catch (e) {
                 // salida vacía o archivo a medio escribir: se reintenta en el próximo tick
             }

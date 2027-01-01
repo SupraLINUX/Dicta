@@ -10,6 +10,7 @@ MouseArea {
 
     property string daemonState: "offline"
     property real level: 0
+    property string iconTheme: "bars"
 
     readonly property bool recording: daemonState === "recording"
     readonly property bool transcribing: daemonState === "transcribing"
@@ -31,14 +32,16 @@ MouseArea {
         }
     }
 
-    Waveform {
+    DictaIcon {
         anchors.centerIn: parent
         width: Math.min(parent.width, parent.height) * 0.84
         height: Math.min(parent.width, parent.height) * 0.72
+        theme: compact.iconTheme
         recording: compact.recording
         transcribing: compact.transcribing
         level: compact.level
-        barColor: compact.active ? compact.activeColor : compact.idleColor
+        idleColor: compact.idleColor
+        activeColor: compact.activeColor
         opacity: compact.daemonState === "offline" ? 0.45 : 1.0
     }
 

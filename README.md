@@ -13,6 +13,10 @@ sin reuniones, sin diarización, sin 7 servicios. Un solo binario Rust + un plas
 - **Push-to-talk global** por evdev (mantener o toggle; por defecto `F9`).
 - **Cápsula HUD flotante opcional** (layer-shell, costado derecho, desactivada por defecto;
   se activa en Configuraciones o con `dicta config set hud true`) con forma de onda y texto en vivo.
+- **Temas del icono del panel** (Configuraciones → Tema del icono): **Barras** (7 barras,
+  por defecto), **Onda** (línea de onda continua) y **Aura** (círculo con icono de micrófono
+  y halo difuminado que respira/crece con la voz). Todos: inactivo en el color del tema,
+  activo más oscuro y animado con el nivel real del micrófono.
 - **Escritura en vivo** en la app enfocada con un teclado virtual `uinput`
   (las palabras confirmadas se escriben; la frase abierta se ve en la cápsula).
   Usa el layout activo de KDE (`kxkbrc`) vía `xkbcommon` + compose para acentos;
