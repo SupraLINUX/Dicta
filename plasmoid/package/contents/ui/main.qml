@@ -104,6 +104,7 @@ PlasmoidItem {
         showHud: root.hudEnabled
         savedX: root.hudX
         savedY: root.hudY
+        iconTheme: root.iconTheme
         state: root.daemonState
         partialText: root.partialText
         committedText: root.committedText

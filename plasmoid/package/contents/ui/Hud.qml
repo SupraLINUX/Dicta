@@ -18,6 +18,7 @@ Window {
     property real level: 0
     property string language: ""
     property bool showHud: false
+    property string iconTheme: "aura"
 
     // posición guardada desde la config (-1 = automática: derecha, centrada)
     property real savedX: -1
@@ -104,9 +105,12 @@ Window {
         anchors.bottomMargin: 4
         anchors.rightMargin: 18
         radius: height / 2
-        color: Qt.rgba(0.09, 0.09, 0.11, 0.90)
+        // Sigue el esquema claro/oscuro del sistema (Kirigami.Theme)
+        color: Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g,
+                       Kirigami.Theme.backgroundColor.b, 0.94)
         border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.16)
+        border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
+                              Kirigami.Theme.textColor.b, 0.18)
 
         // Arrastrar con el mouse para mover la cápsula. Los eventos se
         // agrupan una vez por frame (~16 ms): mover la superficie en Wayland
@@ -200,14 +204,14 @@ Window {
                     scale: hud.state === "recording" ? 1.0 + hud.level * 0.09 : 1.0
                     Behavior on scale { NumberAnimation { duration: 70 } }
                 }
-                Waveform {
+                // Mismo tema que el icono del panel/tray
+                Loader {
                     anchors.centerIn: parent
-                    width: 26
-                    height: 22
-                    recording: hud.state === "recording"
-                    transcribing: hud.state === "transcribing"
-                    level: hud.level
-                    barColor: "white"
+                    width: 28
+                    height: 24
+                    sourceComponent: hud.iconTheme === "wave"
+                        ? waveIcon
+                        : (hud.iconTheme === "aura" ? auraIcon : barsIcon)
                 }
             }
 
@@ -218,7 +222,7 @@ Window {
                 PlasmaComponents3.Label {
                     Layout.fillWidth: true
                     text: hud.state === "recording" ? i18n("Escuchando…") : i18n("Transcribiendo…")
-                    color: "white"
+                    color: Kirigami.Theme.textColor
                     font.weight: Font.DemiBold
                     font.pointSize: 10
                     elide: Text.ElideRight
@@ -227,7 +231,8 @@ Window {
                     Layout.fillWidth: true
                     visible: text.length > 0
                     text: hud.liveLine()
-                    color: Qt.rgba(1, 1, 1, 0.82)
+                    color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
+                                   Kirigami.Theme.textColor.b, 0.75)
                     font.pointSize: 10
                     elide: Text.ElideLeft
                     horizontalAlignment: Text.AlignLeft
@@ -241,5 +246,40 @@ Window {
         var p = partialText || "";
         var line = p.length > 0 ? (tail.length > 0 ? tail + " " + p : p) : tail;
         return line.replace(/\s+/g, " ").trim();
+    }
+
+    Component {
+        id: barsIcon
+        Waveform {
+            anchors.fill: parent
+            recording: hud.state === "recording"
+            transcribing: hud.state === "transcribing"
+            level: hud.level
+            barColor: "white"
+        }
+    }
+    Component {
+        id: waveIcon
+        DictaIcon {
+            anchors.fill: parent
+            theme: "wave"
+            recording: hud.state === "recording"
+            transcribing: hud.state === "transcribing"
+            level: hud.level
+            idleColor: "#ffffff"
+            activeColor: "#ffffff"
+        }
+    }
+    Component {
+        id: auraIcon
+        Item {
+            Kirigami.Icon {
+                anchors.centerIn: parent
+                width: 18
+                height: 18
+                source: "audio-input-microphone-symbolic"
+                color: "white"
+            }
+        }
     }
 }
