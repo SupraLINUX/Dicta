@@ -79,7 +79,10 @@ Item {
                 anchors.fill: parent
                 property real ph: root.phase
                 property real lvl: root.shownLevel
-                property color col: root.stateColor
+                // apagado: gris bien claro; encendido: oscuro
+                property color col: root.active
+                    ? root.activeColor
+                    : Qt.rgba(root.idleColor.r, root.idleColor.g, root.idleColor.b, 0.45)
                 property bool act: root.active
                 property bool rec: root.recording
                 onPhChanged: requestPaint()
@@ -104,8 +107,9 @@ Item {
                         const env = 0.10 + 0.34 * Math.min(1, lvl);
                         amp = height * env * (0.85 + 0.15 * Math.sin(ph * 0.5));
                     }
-                    ctx.strokeStyle = root.colorCss(col, 1);
-                    ctx.lineWidth = Math.max(1.4, height * 0.11);
+                    ctx.strokeStyle = root.colorCss(col, col.a);
+                    // trazo fino: ~1.4 px en reposo, ~1.8 px cuando está activo
+                    ctx.lineWidth = Math.max(1.1, height * (act ? 0.085 : 0.065));
                     ctx.lineCap = "round";
                     ctx.lineJoin = "round";
                     ctx.beginPath();
