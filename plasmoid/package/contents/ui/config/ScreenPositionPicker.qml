@@ -4,7 +4,8 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
 
 // Selector de posición tipo "Bordes de la pantalla" de KDE: un rectángulo que
-// simula el monitor con 9 puntos (4 esquinas, 4 bordes y centro) clickeables.
+// simula el monitor con 9 puntos (4 esquinas, 4 bordes y centro) clickeables,
+// pegados a los bordes.
 Item {
     id: root
 
@@ -16,6 +17,8 @@ Item {
         "left", "center", "right",
         "bottom-left", "bottom", "bottom-right"
     ]
+    readonly property real dotSize: 18
+    readonly property real edgePad: 7
 
     implicitWidth: monitor.width
     implicitHeight: monitor.height + 6 + positionLabel.implicitHeight
@@ -46,42 +49,41 @@ Item {
         border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
                               Kirigami.Theme.textColor.b, 0.28)
 
-        Item {
-            id: area
-            anchors.fill: parent
-            anchors.margins: 16
+        Repeater {
+            model: 9
+            Item {
+                id: cell
+                required property int index
+                readonly property int col: index % 3
+                readonly property int row: Math.floor(index / 3)
+                width: root.dotSize
+                height: root.dotSize
+                x: col === 0
+                    ? root.edgePad
+                    : (col === 1
+                        ? Math.round((monitor.width - width) / 2)
+                        : monitor.width - width - root.edgePad)
+                y: row === 0
+                    ? root.edgePad
+                    : (row === 1
+                        ? Math.round((monitor.height - height) / 2)
+                        : monitor.height - height - root.edgePad)
 
-            Grid {
-                anchors.fill: parent
-                columns: 3
-
-                Repeater {
-                    model: 9
-                    Item {
-                        id: cell
-                        required property int index
-                        width: area.width / 3
-                        height: area.height / 3
-
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: 18
-                            height: 18
-                            radius: 5
-                            color: root.anchorNames[cell.index] === root.value
-                                ? Kirigami.Theme.highlightColor
-                                : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
-                                           Kirigami.Theme.textColor.b, dotMouse.containsMouse ? 0.55 : 0.30)
-                            Behavior on color { ColorAnimation { duration: 100 } }
-                        }
-                        MouseArea {
-                            id: dotMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.selected(root.anchorNames[cell.index])
-                        }
-                    }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 5
+                    color: root.anchorNames[cell.index] === root.value
+                        ? Kirigami.Theme.highlightColor
+                        : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
+                                   Kirigami.Theme.textColor.b, dotMouse.containsMouse ? 0.55 : 0.30)
+                    Behavior on color { ColorAnimation { duration: 100 } }
+                }
+                MouseArea {
+                    id: dotMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.selected(root.anchorNames[cell.index])
                 }
             }
         }
