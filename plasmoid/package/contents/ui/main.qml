@@ -14,6 +14,7 @@ PlasmoidItem {
     property string message: ""
     property string language: ""
     property bool modelLoaded: false
+    property bool hudEnabled: false
 
     readonly property bool daemonBusy: daemonState === "recording" || daemonState === "transcribing"
 
@@ -59,6 +60,7 @@ PlasmoidItem {
                 root.message = s.message || "";
                 root.language = s.language || "";
                 root.modelLoaded = !!s.model_loaded;
+                root.hudEnabled = !!s.hud;
             } catch (e) {
                 // salida vacía o archivo a medio escribir: se reintenta en el próximo tick
             }
@@ -92,6 +94,7 @@ PlasmoidItem {
 
     Hud {
         id: hud
+        showHud: root.hudEnabled
         state: root.daemonState
         partialText: root.partialText
         committedText: root.committedText

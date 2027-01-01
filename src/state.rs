@@ -18,6 +18,8 @@ pub struct RuntimeState {
     /// Nivel de micrófono 0..1
     pub level: f32,
     pub model_loaded: bool,
+    /// Si está activada la cápsula flotante (HUD) al dictar.
+    pub hud: bool,
     pub message: String,
     pub updated_ms: u64,
 }
@@ -31,6 +33,7 @@ impl Default for RuntimeState {
             committed: String::new(),
             level: 0.0,
             model_loaded: false,
+            hud: false,
             message: String::new(),
             updated_ms: 0,
         }

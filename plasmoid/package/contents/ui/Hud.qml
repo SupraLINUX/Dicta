@@ -5,8 +5,8 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.layershell 1.0 as LayerShell
 
-// Cápsula flotante estilo HUD de macOS: aparece abajo al centro mientras se
-// dicta y desaparece al soltar. Se posiciona con layer-shell (KWin/Wayland).
+// Cápsula flotante opcional: aparece del lado derecho de la pantalla mientras
+// se dicta (si está activada en Configuraciones) y desaparece al soltar.
 Window {
     id: hud
 
@@ -15,23 +15,28 @@ Window {
     property string committedText: ""
     property real level: 0
     property string language: ""
+    property bool showHud: false
 
     readonly property bool active: state === "recording" || state === "transcribing"
-    visible: active
+    visible: showHud && active
 
-    width: 540
-    height: 84
+    width: 460
+    height: 78
     flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus | Qt.Tool
     color: "transparent"
 
-    LayerShell.Window.anchors: LayerShell.Window.AnchorBottom
+    // Solo anclado a la derecha: layer-shell la centra verticalmente.
+    LayerShell.Window.anchors: LayerShell.Window.AnchorRight
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
     LayerShell.Window.exclusionZone: -1
 
     Rectangle {
         anchors.fill: parent
-        anchors.margins: 4
+        anchors.leftMargin: 4
+        anchors.topMargin: 4
+        anchors.bottomMargin: 4
+        anchors.rightMargin: 18
         radius: height / 2
         color: Qt.rgba(0.09, 0.09, 0.11, 0.90)
         border.width: 1
@@ -39,28 +44,28 @@ Window {
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 14
-            anchors.rightMargin: 26
-            spacing: 14
+            anchors.leftMargin: 12
+            anchors.rightMargin: 16
+            spacing: 12
 
             Item {
-                Layout.preferredWidth: 48
-                Layout.preferredHeight: 48
+                Layout.preferredWidth: 44
+                Layout.preferredHeight: 44
                 Layout.alignment: Qt.AlignVCenter
 
                 Rectangle {
                     anchors.centerIn: parent
-                    width: 48
-                    height: 48
-                    radius: 24
+                    width: 44
+                    height: 44
+                    radius: 22
                     color: hud.state === "recording" ? "#ff453a" : "#0a84ff"
                     scale: hud.state === "recording" ? 1.0 + hud.level * 0.09 : 1.0
                     Behavior on scale { NumberAnimation { duration: 70 } }
                 }
                 Waveform {
                     anchors.centerIn: parent
-                    width: 28
-                    height: 24
+                    width: 26
+                    height: 22
                     recording: hud.state === "recording"
                     transcribing: hud.state === "transcribing"
                     level: hud.level
@@ -94,7 +99,7 @@ Window {
     }
 
     function liveLine() {
-        var tail = committedText.length > 120 ? committedText.slice(committedText.length - 120) : committedText;
+        var tail = committedText.length > 90 ? committedText.slice(committedText.length - 90) : committedText;
         var p = partialText || "";
         var line = p.length > 0 ? (tail.length > 0 ? tail + " " + p : p) : tail;
         return line.replace(/\s+/g, " ").trim();

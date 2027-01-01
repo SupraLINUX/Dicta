@@ -25,6 +25,7 @@ KCM.SimpleKCM {
     property string pttMode: "hold"
     property string outputMode: "type"
     property string mic: ""
+    property bool hud: false
     property string modelLoad: "always"
 
     property bool loading: true
@@ -194,6 +195,7 @@ KCM.SimpleKCM {
         pttMode = parsed.ptt_mode || "hold";
         outputMode = parsed.output_mode || "type";
         mic = parsed.mic || "";
+        hud = parsed.hud === "true";
         modelLoad = parsed.model_load || "always";
         loading = false;
         syncSelections();
@@ -260,6 +262,7 @@ KCM.SimpleKCM {
         modeCombo.currentIndex = pttMode === "toggle" ? 1 : 0;
         outputCombo.currentIndex = outputMode === "paste" ? 1 : 0;
         loadCombo.currentIndex = modelLoad === "ondemand" ? 1 : 0;
+        hudCheck.checked = hud;
         if (sourcesList.length > 0) {
             let mi = sourcesList.findIndex(function(s) { return s.name === mic; });
             if (mi < 0) {
@@ -346,6 +349,9 @@ KCM.SimpleKCM {
         if (mic !== (cfg.mic || "")) {
             run("dicta config set mic " + shq(mic));
         }
+        if (hud !== (cfg.hud === "true")) {
+            run("dicta config set hud " + shq(hud ? "true" : "false"));
+        }
         if (modelLoad !== cfg.model_load) {
             run("dicta config set model_load " + shq(modelLoad));
         }
@@ -355,6 +361,7 @@ KCM.SimpleKCM {
             ptt_mode: pttMode,
             output_mode: outputMode,
             mic: mic,
+            hud: hud ? "true" : "false",
             model_load: modelLoad
         };
     }
@@ -438,6 +445,17 @@ KCM.SimpleKCM {
             enabled: !page.loading && page.sourcesList.length > 0
             onActivated: function(index) {
                 page.mic = page.sourcesList[index].name;
+                page.configurationChanged();
+            }
+        }
+
+        PlasmaComponents3.CheckBox {
+            id: hudCheck
+            Kirigami.FormData.label: i18n("Cápsula en pantalla:")
+            text: i18n("Mostrar la cápsula flotante al dictar (lado derecho)")
+            enabled: !page.loading
+            onToggled: {
+                page.hud = checked;
                 page.configurationChanged();
             }
         }

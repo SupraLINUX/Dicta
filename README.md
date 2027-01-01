@@ -11,7 +11,8 @@ sin reuniones, sin diarización, sin 7 servicios. Un solo binario Rust + un plas
 ## Qué hace (v0.1 — esqueleto funcional)
 
 - **Push-to-talk global** por evdev (mantener o toggle; por defecto `F9`).
-- **Cápsula HUD flotante** (layer-shell) con medidor de micrófono y texto en vivo.
+- **Cápsula HUD flotante opcional** (layer-shell, costado derecho, desactivada por defecto;
+  se activa en Configuraciones o con `dicta config set hud true`) con forma de onda y texto en vivo.
 - **Escritura en vivo** en la app enfocada con un teclado virtual `uinput`
   (las palabras confirmadas se escriben; la frase abierta se ve en la cápsula).
   Usa el layout activo de KDE (`kxkbrc`) vía `xkbcommon` + compose para acentos;

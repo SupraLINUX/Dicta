@@ -370,7 +370,7 @@ fn cmd_config(cmd: ConfigCmd) -> Result<(), String> {
         }
         ConfigCmd::Shell => {
             let cfg = dicta::config::Config::load_or_init()?;
-            for key in ["language", "ptt_key", "ptt_mode", "output_mode", "mic", "model_load", "threads", "beam"] {
+            for key in ["language", "ptt_key", "ptt_mode", "output_mode", "mic", "hud", "model_load", "threads", "beam"] {
                 println!("{key}={}", cfg.get(key)?);
             }
             Ok(())

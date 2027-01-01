@@ -36,6 +36,8 @@ pub struct Config {
     pub output_mode: OutputMode,
     /// Nombre de la fuente de PipeWire; vacío = predeterminada.
     pub mic: String,
+    /// Mostrar la cápsula flotante (HUD) al dictar. Desactivada por defecto.
+    pub hud: bool,
     pub model_load: ModelLoad,
     /// Hilos para tinyasr; 0 = automático.
     pub threads: u32,
@@ -51,6 +53,7 @@ impl Default for Config {
             ptt_mode: PttMode::Hold,
             output_mode: OutputMode::Type,
             mic: String::new(),
+            hud: false,
             model_load: ModelLoad::Always,
             threads: 0,
             beam: 0,
@@ -146,6 +149,7 @@ impl Config {
             "ptt_mode" => serde_json::to_string(&self.ptt_mode).unwrap_or_default().trim_matches('"').to_string(),
             "output_mode" => serde_json::to_string(&self.output_mode).unwrap_or_default().trim_matches('"').to_string(),
             "mic" => self.mic.clone(),
+            "hud" => self.hud.to_string(),
             "model_load" => serde_json::to_string(&self.model_load).unwrap_or_default().trim_matches('"').to_string(),
             "threads" => self.threads.to_string(),
             "beam" => self.beam.to_string(),
@@ -179,6 +183,13 @@ impl Config {
                 }
             }
             "mic" => self.mic = v.to_string(),
+            "hud" => {
+                self.hud = match v.to_ascii_lowercase().as_str() {
+                    "true" | "1" | "on" | "yes" | "si" | "sí" => true,
+                    "false" | "0" | "off" | "no" => false,
+                    _ => return Err(format!("valor booleano inválido (true|false): {v}")),
+                }
+            }
             "model_load" => {
                 self.model_load = match v.to_ascii_lowercase().as_str() {
                     "always" | "siempre" => ModelLoad::Always,
