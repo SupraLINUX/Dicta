@@ -139,7 +139,7 @@ fn worker_main(
                 st.level = audio::rms(&samples).max(st.level * 0.5);
                 let evs = session.push(&samples);
                 handle_events(evs, &mut st, &mut committed, &mut had_words, &mut typer_opt, &cfg);
-                if last_write.elapsed() >= Duration::from_millis(50) {
+                if last_write.elapsed() >= Duration::from_millis(35) {
                     state::write_state(&st);
                     last_write = Instant::now();
                 }

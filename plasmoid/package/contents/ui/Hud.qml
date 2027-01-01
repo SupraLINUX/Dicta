@@ -57,12 +57,14 @@ Window {
                     scale: hud.state === "recording" ? 1.0 + hud.level * 0.09 : 1.0
                     Behavior on scale { NumberAnimation { duration: 70 } }
                 }
-                Kirigami.Icon {
+                Waveform {
                     anchors.centerIn: parent
-                    width: 22
-                    height: 22
-                    source: "audio-input-microphone-symbolic"
-                    color: "white"
+                    width: 28
+                    height: 24
+                    recording: hud.state === "recording"
+                    transcribing: hud.state === "transcribing"
+                    level: hud.level
+                    barColor: "white"
                 }
             }
 

@@ -52,12 +52,14 @@ Item {
                         : (full.daemonState === "idle" || full.daemonState === "no-model"
                             ? Kirigami.Theme.highlightColor
                             : Kirigami.Theme.disabledTextColor))
-                Kirigami.Icon {
+                Waveform {
                     anchors.centerIn: parent
-                    width: 22
-                    height: 22
-                    source: "audio-input-microphone-symbolic"
-                    color: "white"
+                    width: 28
+                    height: 24
+                    recording: full.recording
+                    transcribing: full.transcribing
+                    level: full.micLevel
+                    barColor: "white"
                 }
             }
 

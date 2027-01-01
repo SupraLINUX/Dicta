@@ -74,7 +74,7 @@ PlasmoidItem {
     }
 
     Timer {
-        interval: (root.daemonBusy || root.expanded) ? 120 : 500
+        interval: (root.daemonBusy || root.expanded) ? 80 : 500
         running: true
         repeat: true
         triggeredOnStart: true

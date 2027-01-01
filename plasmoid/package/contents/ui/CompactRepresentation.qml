@@ -40,12 +40,16 @@ MouseArea {
         border.color: compact.recording ? "#ff453a" : "#0a84ff"
     }
 
-    Kirigami.Icon {
+    Waveform {
         anchors.centerIn: parent
-        width: Math.min(parent.width, parent.height) * 0.72
-        height: width
-        source: "audio-input-microphone-symbolic"
-        active: compact.active || compact.containsMouse
+        width: Math.min(parent.width, parent.height) * 0.84
+        height: Math.min(parent.width, parent.height) * 0.72
+        recording: compact.recording
+        transcribing: compact.transcribing
+        level: compact.level
+        barColor: compact.recording
+            ? "#ff453a"
+            : (compact.transcribing ? "#0a84ff" : Kirigami.Theme.textColor)
         opacity: compact.daemonState === "offline" ? 0.45 : 1.0
     }
 

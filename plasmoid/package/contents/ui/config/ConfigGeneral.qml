@@ -492,12 +492,15 @@ KCM.SimpleKCM {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 model: page.filteredLanguages
-                PlasmaComponents3.ScrollBar.vertical: PlasmaComponents3.ScrollBar { }
+                PlasmaComponents3.ScrollBar.vertical: PlasmaComponents3.ScrollBar {
+                    policy: PlasmaComponents3.ScrollBar.AsNeeded
+                }
 
                 delegate: PlasmaComponents3.ItemDelegate {
                     id: langItem
                     required property var modelData
-                    width: langList.width
+                    // gutter a la derecha para que la barra de scroll no pise el contenido
+                    width: langList.width - Kirigami.Units.gridUnit * 0.8
                     highlighted: modelData.code === page.dialogLang
                     onClicked: page.dialogLang = modelData.code
 
