@@ -16,18 +16,12 @@ PlasmoidItem {
 
     preferredRepresentation: compactRepresentation
 
+    // Sin fullRepresentation: el clic izquierdo en el icono no abre ningún
+    // popup, es directamente dictar/detener (toggle). El clic derecho sigue
+    // mostrando el menú de Plasma con "Configurar Dicta…".
     compactRepresentation: CompactRepresentation {
         daemonState: root.daemonState
         level: root.micLevel
-    }
-
-    fullRepresentation: FullRepresentation {
-        daemonState: root.daemonState
-        partialText: root.partialText
-        committedText: root.committedText
-        message: root.message
-        language: root.language
-        micLevel: root.micLevel
     }
 
     Plasmoid.icon: "audio-input-microphone"
