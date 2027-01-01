@@ -55,6 +55,18 @@ Pendiente para la próxima iteración:
 - Ver en vivo la cápsula HUD y el popup dentro de plasmashell (falta pulido visual).
 - Hotplug de teclados, cancelar descarga, traducción de la UI del plasmoid.
 
+## Instalación desde el .deb
+
+Descargá `dicta_0.1.0_amd64.deb` desde [Releases](https://github.com/SupraLINUX/Dicta/releases) e instalalo con:
+
+```bash
+sudo apt install ./dicta_0.1.0_amd64.deb
+```
+
+El `postinst` agrega tu usuario al grupo `input` (cerrá sesión y volvé a entrar para el PTT por tecla),
+instala la regla udev, el plasmoid y el servicio de usuario `dicta.service`.
+Los modelos (~30 MiB por pack) se descargan desde Configuraciones del widget o con `dicta download es` / `dicta download en`.
+
 ## Construir
 
 ```bash

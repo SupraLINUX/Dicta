@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 description = "Dictado por voz local, simple y bonito para KDE Plasma 6 (Wayland) sobre TinyASR"
 license = "Apache-2.0"
+repository = "https://github.com/SupraLINUX/Dicta"
 authors = ["chmodmasx <chmodmasx@gmail.com>"]
 
 [[bin]]
