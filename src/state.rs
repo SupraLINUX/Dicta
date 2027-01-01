@@ -38,7 +38,7 @@ impl Default for RuntimeState {
             level: 0.0,
             model_loaded: false,
             hud: false,
-            hud_anchor: "right".into(),
+            hud_anchor: "bottom-right".into(),
             icon_theme: "aura".into(),
             message: String::new(),
             updated_ms: 0,

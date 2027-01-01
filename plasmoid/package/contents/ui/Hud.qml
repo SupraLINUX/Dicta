@@ -19,7 +19,7 @@ Window {
     property bool showHud: false
     property string iconTheme: "aura"
     // top-left | top | top-right | left | center | right | bottom-left | bottom | bottom-right
-    property string anchor: "right"
+    property string anchor: "bottom-right"
 
     readonly property bool active: state === "recording" || state === "transcribing"
     visible: showHud && active

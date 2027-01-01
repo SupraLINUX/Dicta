@@ -26,7 +26,7 @@ KCM.SimpleKCM {
     property string outputMode: "type"
     property string mic: ""
     property bool hud: false
-    property string hudAnchor: "right"
+    property string hudAnchor: "bottom-right"
     property string iconTheme: "aura"
     property string modelLoad: "always"
 
@@ -198,7 +198,7 @@ KCM.SimpleKCM {
         outputMode = parsed.output_mode || "type";
         mic = parsed.mic || "";
         hud = parsed.hud === "true";
-        hudAnchor = parsed.hud_anchor || "right";
+        hudAnchor = parsed.hud_anchor || "bottom-right";
         iconTheme = parsed.icon_theme || "aura";
         modelLoad = parsed.model_load || "always";
         loading = false;
@@ -357,7 +357,7 @@ KCM.SimpleKCM {
         if (hud !== (cfg.hud === "true")) {
             run("dicta config set hud " + shq(hud ? "true" : "false"));
         }
-        if (hudAnchor !== (cfg.hud_anchor || "right")) {
+        if (hudAnchor !== (cfg.hud_anchor || "bottom-right")) {
             run("dicta config set hud_anchor " + shq(hudAnchor));
         }
         if (iconTheme !== (cfg.icon_theme || "aura")) {

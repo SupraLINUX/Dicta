@@ -59,7 +59,7 @@ impl Default for Config {
             output_mode: OutputMode::Type,
             mic: String::new(),
             hud: false,
-            hud_anchor: "right".into(),
+            hud_anchor: "bottom-right".into(),
             icon_theme: "aura".into(),
             model_load: ModelLoad::Always,
             threads: 0,
