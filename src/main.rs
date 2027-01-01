@@ -65,6 +65,8 @@ enum Cmd {
     },
     /// Lista los micrófonos disponibles (JSON)
     Sources,
+    /// Grosor de los paneles de Plasma en cada borde: "arriba,abajo,izquierda,derecha"
+    PanelEdges,
     /// (Diagnóstico) Escribe texto en la ventana enfocada con el teclado virtual
     Type {
         text: String,
@@ -124,7 +126,31 @@ fn run(cmd: Cmd) -> Result<(), String> {
             Ok(())
         }
         Cmd::Type { text, ctrl_s } => cmd_type(&text, ctrl_s),
+        Cmd::PanelEdges => cmd_panel_edges(),
     }
+}
+
+/// Consulta a plasmashell el grosor de los paneles en los 4 bordes.
+fn cmd_panel_edges() -> Result<(), String> {
+    const SCRIPT: &str = r#"(function(){var t=0,b=0,l=0,r=0;var ps=panels();for(var i=0;i<ps.length;i++){var p=ps[i];var h=p.height;var loc=p.location;if(loc=="top")t=Math.max(t,h);else if(loc=="bottom")b=Math.max(b,h);else if(loc=="left")l=Math.max(l,h);else if(loc=="right")r=Math.max(r,h);}print([t,b,l,r].join(","));})()"#;
+    let out = std::process::Command::new("qdbus6")
+        .args([
+            "org.kde.plasmashell",
+            "/PlasmaShell",
+            "org.kde.PlasmaShell.evaluateScript",
+            SCRIPT,
+        ])
+        .output()
+        .map_err(|e| format!("no se pudo ejecutar qdbus6: {e}"))?;
+    let txt = String::from_utf8_lossy(&out.stdout);
+    let line = txt.lines().next().unwrap_or("").trim();
+    let parts: Vec<i32> = line.split(',').filter_map(|s| s.trim().parse().ok()).collect();
+    if parts.len() == 4 {
+        println!("{},{},{},{}", parts[0], parts[1], parts[2], parts[3]);
+    } else {
+        println!("0,0,0,0");
+    }
+    Ok(())
 }
 
 fn cmd_type(text: &str, ctrl_s: bool) -> Result<(), String> {

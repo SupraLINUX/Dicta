@@ -20,6 +20,11 @@ Window {
     property string iconTheme: "aura"
     // top-left | top | top-right | left | center | right | bottom-left | bottom | bottom-right
     property string anchor: "bottom-right"
+    // grosor de los paneles en cada borde: el HUD siempre queda fuera de ellos
+    property int panelTop: 0
+    property int panelBottom: 0
+    property int panelLeft: 0
+    property int panelRight: 0
 
     readonly property bool active: state === "recording" || state === "transcribing"
     visible: showHud && active
@@ -29,61 +34,58 @@ Window {
     flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus | Qt.Tool
     color: "transparent"
 
-    // Anclada arriba-izquierda: los márgenes de layer-shell la posicionan en
-    // cualquier coordenada calculada a partir del ancla elegida.
-    LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorLeft
+    // Anclas nativas de layer-shell: el compositor posiciona la superficie
+    // pegada a los bordes/esquinas (y respeta la zona reservada del panel).
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
     LayerShell.Window.exclusionZone: -1
 
     function applyPosition() {
-        const sw = (screen && screen.width) ? screen.width : 1920;
-        const sh = (screen && screen.height) ? screen.height : 1080;
         const m = 18;
-        let x;
-        let y;
-        switch (anchor) {
-        case "top-left":
-        case "left":
-        case "bottom-left":
-            x = m;
-            break;
-        case "top-right":
-        case "right":
-        case "bottom-right":
-            x = sw - width - m;
-            break;
-        default:
-            x = (sw - width) / 2;
+        let a = 0;
+        let margins = ({ left: 0, top: 0, right: 0, bottom: 0 });
+        if (anchor === "center") {
+            // centrada en el área libre (descontando los paneles)
+            const sw = (screen && screen.width) ? screen.width : 1920;
+            const sh = (screen && screen.height) ? screen.height : 1080;
+            a = LayerShell.Window.AnchorTop | LayerShell.Window.AnchorLeft;
+            margins.left = Math.max(0, panelLeft + Math.round((sw - panelLeft - panelRight - width) / 2));
+            margins.top = Math.max(0, panelTop + Math.round((sh - panelTop - panelBottom - height) / 2));
+        } else {
+            if (anchor === "top-left" || anchor === "top" || anchor === "top-right") {
+                a |= LayerShell.Window.AnchorTop;
+                margins.top = m + panelTop;
+            }
+            if (anchor === "bottom-left" || anchor === "bottom" || anchor === "bottom-right") {
+                a |= LayerShell.Window.AnchorBottom;
+                margins.bottom = m + panelBottom;
+            }
+            if (anchor === "top-left" || anchor === "left" || anchor === "bottom-left") {
+                a |= LayerShell.Window.AnchorLeft;
+                margins.left = m + panelLeft;
+            }
+            if (anchor === "top-right" || anchor === "right" || anchor === "bottom-right") {
+                a |= LayerShell.Window.AnchorRight;
+                margins.right = m + panelRight;
+            }
         }
-        switch (anchor) {
-        case "top-left":
-        case "top":
-        case "top-right":
-            y = m;
-            break;
-        case "bottom-left":
-        case "bottom":
-        case "bottom-right":
-            y = sh - height - m;
-            break;
-        default:
-            y = (sh - height) / 2;
-        }
-        x = Math.max(0, Math.min(x, Math.max(0, sw - width)));
-        y = Math.max(0, Math.min(y, Math.max(0, sh - height)));
-        LayerShell.Window.margins = ({ left: Math.round(x), top: Math.round(y), right: 0, bottom: 0 });
+        LayerShell.Window.anchors = a;
+        LayerShell.Window.margins = margins;
     }
 
     onAnchorChanged: applyPosition()
+    onPanelTopChanged: applyPosition()
+    onPanelBottomChanged: applyPosition()
+    onPanelLeftChanged: applyPosition()
+    onPanelRightChanged: applyPosition()
     onWidthChanged: applyPosition()
     onHeightChanged: applyPosition()
+    onScreenChanged: applyPosition()
     onVisibleChanged: {
         if (visible) {
             applyPosition();
         }
     }
-    onScreenChanged: applyPosition()
     Component.onCompleted: applyPosition()
 
     Rectangle {

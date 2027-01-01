@@ -17,6 +17,12 @@ PlasmoidItem {
     property bool hudEnabled: false
     property string hudAnchor: "bottom-right"
     property string iconTheme: "aura"
+    // grosor de los paneles/barras de tareas en cada borde (para que el HUD
+    // nunca se superponga: siempre queda dentro del área libre)
+    property int panelTop: 0
+    property int panelBottom: 0
+    property int panelLeft: 0
+    property int panelRight: 0
 
     readonly property bool daemonBusy: daemonState === "recording" || daemonState === "transcribing"
 
@@ -78,6 +84,40 @@ PlasmoidItem {
         }
     }
 
+    // Grosor de los paneles de Plasma en los 4 bordes ("top,bottom,left,right").
+    readonly property string panelEdgesCmd: "dicta panel-edges"
+    Plasma5Support.DataSource {
+        id: panelSource
+        engine: "executable"
+        connectedSources: []
+        onNewData: function(source, data) {
+            if (source !== root.panelEdgesCmd) {
+                return;
+            }
+            const txt = (data && data.stdout ? data.stdout : "").trim();
+            const parts = txt.split(",").map(function(s) { return parseInt(s, 10); });
+            if (parts.length === 4 && parts.every(function(n) { return !isNaN(n) && n >= 0 && n < 400; })) {
+                root.panelTop = parts[0];
+                root.panelBottom = parts[1];
+                root.panelLeft = parts[2];
+                root.panelRight = parts[3];
+            }
+            panelSource.disconnectSource(source);
+        }
+    }
+    function pollPanelEdges() {
+        panelSource.connectSource(root.panelEdgesCmd);
+    }
+    onHudAnchorChanged: pollPanelEdges()
+    Component.onCompleted: pollPanelEdges()
+    Timer {
+        interval: 4000
+        repeat: true
+        running: root.hudEnabled
+        triggeredOnStart: true
+        onTriggered: root.pollPanelEdges()
+    }
+
     function stateLabel() {
         switch (daemonState) {
         case "recording": return i18n("Grabando…");
@@ -101,6 +141,10 @@ PlasmoidItem {
         id: hud
         showHud: root.hudEnabled
         anchor: root.hudAnchor
+        panelTop: root.panelTop
+        panelBottom: root.panelBottom
+        panelLeft: root.panelLeft
+        panelRight: root.panelRight
         iconTheme: root.iconTheme
         state: root.daemonState
         partialText: root.partialText
