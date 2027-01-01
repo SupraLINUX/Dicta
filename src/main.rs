@@ -65,6 +65,13 @@ enum Cmd {
     },
     /// Lista los micrófonos disponibles (JSON)
     Sources,
+    /// (Diagnóstico) Escribe texto en la ventana enfocada con el teclado virtual
+    Type {
+        text: String,
+        /// Después de escribir, envía Ctrl+S (para probar en Kate, por ejemplo)
+        #[arg(long)]
+        ctrl_s: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -112,7 +119,21 @@ fn run(cmd: Cmd) -> Result<(), String> {
             println!("{}", serde_json::to_string_pretty(&dicta::audio::list_sources_json()).map_err(|e| e.to_string())?);
             Ok(())
         }
+        Cmd::Type { text, ctrl_s } => cmd_type(&text, ctrl_s),
     }
+}
+
+fn cmd_type(text: &str, ctrl_s: bool) -> Result<(), String> {
+    let mut t = dicta::typer::Typer::new()?;
+    let skipped = t.type_text(text)?;
+    if !skipped.is_empty() {
+        eprintln!("dicta: caracteres salteados por el layout: {:?}", skipped);
+    }
+    if ctrl_s {
+        thread::sleep(Duration::from_millis(300));
+        t.send_ctrl_s()?;
+    }
+    Ok(())
 }
 
 fn send(cmd: &str) -> Result<(), String> {

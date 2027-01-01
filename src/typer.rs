@@ -18,6 +18,7 @@ const KEY_ENTER: u16 = 28;
 const KEY_TAB: u16 = 15;
 const KEY_LEFTCTRL: u16 = 29;
 const KEY_LEFTSHIFT: u16 = 42;
+const KEY_S: u16 = 31;
 const KEY_V: u16 = 47;
 
 pub struct Typer {
@@ -118,6 +119,9 @@ impl Typer {
         if let Some((kc, _)) = t.find_direct(altgr_sym) {
             t.altgr = Some((kc - EVDEV_OFFSET) as u16);
         }
+        // KWin/libinput tardan en enumerar el dispositivo uinput recién creado;
+        // sin esta espera se pierden las primeras teclas.
+        thread::sleep(Duration::from_millis(350));
         Ok(t)
     }
 
@@ -210,6 +214,13 @@ impl Typer {
         if self.type_composed(ch) {
             return Ok(());
         }
+        // Signos tipográficos que el layout no tiene: equivalente ASCII.
+        if let Some(fallback) = punctuation_fallback(ch) {
+            for c in fallback.chars() {
+                self.type_char(c)?;
+            }
+            return Ok(());
+        }
         Err(format!("el layout no puede escribir {ch:?}"))
     }
 
@@ -236,13 +247,26 @@ impl Typer {
         Ok(skipped)
     }
 
+    /// Aprieta modificadores + tecla y los suelta (p. ej. Ctrl+V).
+    pub fn send_combo(&mut self, mods: &[u16], key: u16) -> Result<(), String> {
+        for m in mods {
+            self.emit(*m, 1).map_err(|e| format!("uinput: {e}"))?;
+        }
+        self.emit(key, 1).map_err(|e| format!("uinput: {e}"))?;
+        self.emit(key, 0).map_err(|e| format!("uinput: {e}"))?;
+        for m in mods.iter().rev() {
+            self.emit(*m, 0).map_err(|e| format!("uinput: {e}"))?;
+        }
+        Ok(())
+    }
+
     pub fn send_ctrl_v(&mut self) -> Result<(), String> {
         thread::sleep(Duration::from_millis(80));
-        self.emit(KEY_LEFTCTRL, 1).map_err(|e| format!("uinput: {e}"))?;
-        self.emit(KEY_V, 1).map_err(|e| format!("uinput: {e}"))?;
-        self.emit(KEY_V, 0).map_err(|e| format!("uinput: {e}"))?;
-        self.emit(KEY_LEFTCTRL, 0).map_err(|e| format!("uinput: {e}"))?;
-        Ok(())
+        self.send_combo(&[KEY_LEFTCTRL], KEY_V)
+    }
+
+    pub fn send_ctrl_s(&mut self) -> Result<(), String> {
+        self.send_combo(&[KEY_LEFTCTRL], KEY_S)
     }
 }
 
@@ -278,6 +302,18 @@ pub fn paste_text(text: &str) -> Result<(), String> {
     }
     let mut typer = Typer::new()?;
     typer.send_ctrl_v()
+}
+
+/// Equivalente ASCII para signos tipográficos que el layout no puede escribir.
+fn punctuation_fallback(ch: char) -> Option<&'static str> {
+    Some(match ch {
+        '—' | '–' => "-",
+        '…' => "...",
+        '“' | '”' | '«' | '»' => "\"",
+        '‘' | '’' => "'",
+        '\u{00a0}' => " ",
+        _ => return None,
+    })
 }
 
 /// (letra base, tecla muerta) para acentos comunes.

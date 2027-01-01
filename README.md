@@ -34,6 +34,11 @@ Verificado en esta máquina (KDE Plasma 6.6 Wayland, SupraLINUX):
 - Daemon con modelo "siempre listo" / "al dictar", socket de control, estado en
   `/dev/shm/dicta-state.json`, `dicta toggle`, servicio systemd de usuario.
 - Plasmoid instalado con `kpackagetool6`; QML validado con `qmllint`.
+- Escritura con `uinput` probada de punta a punta en Kate (tildes, ñ, ü,
+  mayúsculas, ¿¡, «» “” …) con Ctrl+S y verificación del archivo guardado.
+  Incluye espera de 350 ms tras crear el dispositivo uinput (si no, KWin
+  pierde las primeras teclas) y equivalente ASCII para signos que el layout
+  no tiene (— → -, … → ...).
 
 Pendiente para la próxima iteración:
 
@@ -61,6 +66,7 @@ dicta daemon                      # servicio residente (PTT + socket)
 dicta toggle                      # disparar/parar dictado vía socket
 dicta state                       # estado actual de la cápsula/daemon
 dicta sources                     # micrófonos disponibles (JSON)
+dicta type "texto" [--ctrl-s]     # (diagnóstico) escribe texto en la ventana enfocada
 ```
 
 ## Instalar
