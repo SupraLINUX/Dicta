@@ -11,8 +11,9 @@ sin reuniones, sin diarización, sin 7 servicios. Un solo binario Rust + un plas
 ## Qué hace (v0.1 — esqueleto funcional)
 
 - **Push-to-talk global** por evdev (mantener o toggle; por defecto `F9`).
-- **Cápsula HUD flotante opcional** (layer-shell, costado derecho, desactivada por defecto;
-  se activa en Configuraciones o con `dicta config set hud true`) con forma de onda y texto en vivo.
+- **Cápsula HUD flotante opcional** (layer-shell, desactivada por defecto; se activa en
+  Configuraciones o con `dicta config set hud true`) con el mismo tema que el icono y texto
+  en vivo. Posición elegible (esquinas, bordes o centro; por defecto abajo a la derecha).
 - **Temas del icono del panel** (Configuraciones → Tema del icono): **Aura** (por defecto:
   círculo del tamaño de los iconos de Plasma con micrófono y halo difuminado que nace, respira
   y crece con la voz), **Barras** (7 barras) y **Onda** (línea de onda continua). Todos:
