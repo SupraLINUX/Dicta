@@ -81,10 +81,9 @@ PlasmaCore.Dialog {
                     font.pointSize: 10
                     elide: Text.ElideRight
                 }
-                // Siempre presente (aunque esté vacío) para reservar la segunda
-                // línea y que "Escuchando…" no se mueva al aparecer el texto.
                 PlasmaComponents3.Label {
                     Layout.fillWidth: true
+                    visible: text.length > 0
                     text: hud.liveLine()
                     color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
                                    Kirigami.Theme.textColor.b, 0.75)
