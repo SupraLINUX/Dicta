@@ -358,7 +358,82 @@ fn sync_model(cfg: &Config, asr_loaded: &mut Option<Arc<Asr>>, state: &mut Runti
     state.language = cfg.language.clone();
 }
 
+fn input_gid() -> Option<u32> {
+    let txt = fs::read_to_string("/etc/group").ok()?;
+    for line in txt.lines() {
+        if let Some(rest) = line.strip_prefix("input:") {
+            return rest.split(':').nth(1)?.trim().parse().ok();
+        }
+    }
+    None
+}
+
+fn effective_groups() -> Vec<u32> {
+    let Ok(txt) = fs::read_to_string("/proc/self/status") else { return Vec::new() };
+    for line in txt.lines() {
+        if let Some(rest) = line.strip_prefix("Groups:") {
+            return rest.split_whitespace().filter_map(|s| s.parse().ok()).collect();
+        }
+    }
+    Vec::new()
+}
+
+fn user_in_group(user: &str, gid: u32) -> bool {
+    if let Ok(txt) = fs::read_to_string("/etc/group") {
+        for line in txt.lines() {
+            let f: Vec<&str> = line.split(':').collect();
+            if f.len() >= 4 && f[2].parse::<u32>().ok() == Some(gid) && f[3].split(',').any(|m| m.trim() == user) {
+                return true;
+            }
+        }
+    }
+    if let Ok(txt) = fs::read_to_string("/etc/passwd") {
+        for line in txt.lines() {
+            let f: Vec<&str> = line.split(':').collect();
+            if f.len() >= 4 && f[0] == user && f[3].parse::<u32>().ok() == Some(gid) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Si el proceso aún no tiene el grupo `input` efectivo (sesión abierta antes
+/// de instalar el paquete) pero el usuario ya está en ese grupo, se re-ejecuta
+/// vía `sg input` para poder abrir los teclados sin necesidad de re-login.
+fn maybe_reexec_in_input_group() {
+    use std::os::unix::process::CommandExt;
+    if std::env::var_os("DICTA_PTT_GROUP_BRIDGE").is_some() {
+        return;
+    }
+    let Some(gid) = input_gid() else { return };
+    if effective_groups().contains(&gid) {
+        return;
+    }
+    let user = std::env::var("USER").or_else(|_| std::env::var("LOGNAME")).unwrap_or_default();
+    if user.is_empty() || !user_in_group(&user, gid) {
+        return;
+    }
+    let Ok(exe) = std::env::current_exe() else { return };
+    let path = exe.to_string_lossy().replace('\'', "'\\''");
+    let cmd = format!("exec '{}' daemon", path);
+    let err = std::process::Command::new("sg")
+        .arg("input")
+        .arg("-c")
+        .arg(&cmd)
+        .env("DICTA_PTT_GROUP_BRIDGE", "1")
+        .exec();
+    eprintln!("[dicta] sg input falló ({err}); probando newgrp");
+    let _ = std::process::Command::new("newgrp")
+        .arg("input")
+        .arg("-c")
+        .arg(&cmd)
+        .env("DICTA_PTT_GROUP_BRIDGE", "1")
+        .exec();
+}
+
 pub fn run() -> Result<(), String> {
+    maybe_reexec_in_input_group();
     // --- instancia única ---
     let runtime = config::runtime_dir();
     let _ = fs::create_dir_all(&runtime);

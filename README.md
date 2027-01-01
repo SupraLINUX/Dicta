@@ -57,10 +57,10 @@ Pendiente para la próxima iteración:
 
 ## Instalación desde el .deb
 
-Descargá `dicta_0.1.0_amd64.deb` desde [Releases](https://github.com/SupraLINUX/Dicta/releases) e instalalo con:
+Descargá `dicta_0.1.1_amd64.deb` desde [Releases](https://github.com/SupraLINUX/Dicta/releases) e instalalo con:
 
 ```bash
-sudo apt install ./dicta_0.1.0_amd64.deb
+sudo apt install ./dicta_0.1.1_amd64.deb
 ```
 
 El `postinst` agrega tu usuario al grupo `input` (cerrá sesión y volvé a entrar para el PTT por tecla),
