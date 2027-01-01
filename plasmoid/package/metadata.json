@@ -6,12 +6,15 @@
             }
         ],
         "Category": "Utilities",
+        "Copyright": "© 2026 chmodmasx",
         "Description": "Dictado por voz local, simple y bonito (TinyASR)",
         "Icon": "audio-input-microphone",
         "Id": "org.dicta.plasmoid",
         "Name": "Dicta",
-        "Version": "0.1.0",
-        "License": "Apache-2.0"
+        "Version": "0.1.3",
+        "License": "Apache",
+        "Website": "https://github.com/SupraLINUX/Dicta",
+        "BugReportUrl": "https://github.com/SupraLINUX/Dicta/issues"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "KPackageStructure": "Plasma/Applet"

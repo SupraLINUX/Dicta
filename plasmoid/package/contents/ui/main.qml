@@ -58,6 +58,15 @@ PlasmoidItem {
         }
     ]
 
+    // Atajo global de Plasma (página "Atajos de teclado" del diálogo de
+    // configuración): activa el widget igual que un clic izquierdo.
+    Connections {
+        target: Plasmoid
+        function onActivated() {
+            actionSource.connectSource("dicta toggle");
+        }
+    }
+
     Plasma5Support.DataSource {
         id: actionSource
         engine: "executable"

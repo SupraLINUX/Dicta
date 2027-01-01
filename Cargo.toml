@@ -1,6 +1,6 @@
 [package]
 name = "dicta"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 description = "Dictado por voz local, simple y bonito para KDE Plasma 6 (Wayland) sobre TinyASR"
 license = "Apache-2.0"

@@ -12,7 +12,7 @@ Apretás una tecla, hablás y el texto aparece donde tengas el cursor. Sin GPU, 
 Descargá el `.deb` desde [Releases](https://github.com/SupraLINUX/Dicta/releases) e instalalo:
 
 ```bash
-sudo apt install ./dicta_0.1.2_amd64.deb
+sudo apt install ./dicta_0.1.3_amd64.deb
 ```
 
 - **Ya incluye los modelos de español e inglés** (y de yapa italiano, portugués, ruso y ucraniano). No hay que descargar nada para empezar.
