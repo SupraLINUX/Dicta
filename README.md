@@ -32,6 +32,11 @@ sudo apt install ./dicta_0.1.3_amd64.deb
 </p>
 
 - **Cápsula opcional** (Configuraciones → *Cápsula en pantalla*): muestra el texto en vivo, toma del tema de Plasma el color, la transparencia, la sombra y el desenfoque, esquiva los paneles de cualquier borde y se ubica donde elijas (esquinas, bordes o centro).
+
+<p align="center">
+  <img src="docs/img/hud.png" alt="Cápsula de Dicta mientras escucha" width="560">
+</p>
+
 - **Idiomas**: en Configuraciones cambiás entre los packs instalados, descargás otros con barra de progreso y borrás los que no uses.
 - **Modelo en memoria**: *Siempre listo* (carga al arrancar, ~55 MiB en reposo) o *Al dictar* (carga al dictar y libera al terminar).
 - **Escritura**: en el cursor con teclado virtual `uinput` (respeta el layout de KDE y los acentos) o pegando desde el portapapeles al terminar.
