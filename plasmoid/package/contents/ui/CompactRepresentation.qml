@@ -24,17 +24,11 @@ MouseArea {
         id: exec
         engine: "executable"
         connectedSources: []
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: 1
-        radius: width / 2
-        visible: compact.active
-        color: Qt.rgba(compact.activeColor.r, compact.activeColor.g, compact.activeColor.b,
-                       compact.recording ? 0.10 + 0.18 * compact.level : 0.14)
-        border.width: 1
-        border.color: Qt.rgba(compact.activeColor.r, compact.activeColor.g, compact.activeColor.b, 0.85)
+        onNewData: function(source, data) {
+            // el engine executable deja la fuente conectada; la desconectamos
+            // para que el próximo clic vuelva a ejecutar el toggle
+            exec.disconnectSource(source);
+        }
     }
 
     Waveform {

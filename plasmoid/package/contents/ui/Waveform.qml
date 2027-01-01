@@ -11,12 +11,12 @@ Item {
     property bool transcribing: false
     property bool active: recording || transcribing
     property color barColor: Kirigami.Theme.textColor
-    property int barCount: 5
+    property int barCount: 7
     property real phase: 0
     property real shownLevel: 0
 
-    readonly property real gap: Math.max(1, width / (barCount * 4.2))
-    readonly property real barW: Math.max(1.5, (width - gap * (barCount - 1)) / barCount)
+    readonly property real gap: Math.max(0.9, width / (barCount * 5.5))
+    readonly property real barW: Math.max(1.0, (width - gap * (barCount - 1)) / barCount)
 
     onLevelChanged: {
         if (recording) {

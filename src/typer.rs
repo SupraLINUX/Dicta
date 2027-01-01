@@ -29,6 +29,11 @@ pub struct Typer {
     delay: Duration,
 }
 
+// El keymap y la tabla de compose de xkbcommon son punteros crudos que se usan
+// solo en lectura después de crearlos. Typer se comparte entre el daemon y el
+// hilo de dictado siempre protegido por un Mutex (un solo acceso a la vez).
+unsafe impl Send for Typer {}
+
 struct KeymapLayout {
     layout: String,
     variant: String,

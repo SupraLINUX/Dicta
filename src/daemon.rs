@@ -18,7 +18,7 @@ use std::os::unix::net::{UnixListener, UnixStream};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -32,6 +32,21 @@ struct Worker {
     stop: Arc<AtomicBool>,
     cancel: Arc<AtomicBool>,
     handle: Option<JoinHandle<()>>,
+}
+
+/// Teclado virtual compartido entre dictadas: se crea una sola vez (la espera
+/// de 350 ms para que KWin lo enumere se paga una vez, no en cada dictada).
+type SharedTyper = Arc<Mutex<Option<typer::Typer>>>;
+
+fn type_with_shared(shared: &SharedTyper, text: &str) -> Result<(), String> {
+    let mut guard = shared.lock().map_err(|_| "teclado virtual bloqueado".to_string())?;
+    if guard.is_none() {
+        *guard = Some(typer::Typer::new()?);
+    }
+    if let Some(t) = guard.as_mut() {
+        t.type_text(text)?;
+    }
+    Ok(())
 }
 
 pub fn notify(title: &str, body: &str) {
@@ -56,7 +71,9 @@ fn handle_events(
     st: &mut RuntimeState,
     committed: &mut String,
     had_words: &mut bool,
-    typer: &mut Option<typer::Typer>,
+    shared_typer: &SharedTyper,
+    type_failed: &mut bool,
+    typed_any: &mut bool,
     cfg: &Config,
 ) {
     for ev in events {
@@ -68,9 +85,13 @@ fn handle_events(
                 let chunk = asr::join_words(&words, *had_words);
                 *had_words = true;
                 committed.push_str(&chunk);
-                if cfg.output_mode == OutputMode::Type {
-                    if let Some(t) = typer.as_mut() {
-                        let _ = t.type_text(&chunk);
+                if cfg.output_mode == OutputMode::Type && !*type_failed {
+                    match type_with_shared(shared_typer, &chunk) {
+                        Ok(()) => *typed_any = true,
+                        Err(e) => {
+                            eprintln!("[dicta] teclado virtual: {e}");
+                            *type_failed = true;
+                        }
                     }
                 }
                 st.partial.clear();
@@ -89,6 +110,7 @@ fn worker_main(
     cfg: Config,
     stop: Arc<AtomicBool>,
     cancel: Arc<AtomicBool>,
+    shared_typer: SharedTyper,
 ) -> Result<(), String> {
     let mut st = RuntimeState {
         state: "recording".into(),
@@ -120,13 +142,8 @@ fn worker_main(
     });
 
     let mut session = asr.new_session(cfg.beam)?;
-    let mut typer_opt: Option<typer::Typer> = None;
-    if cfg.output_mode == OutputMode::Type {
-        match typer::Typer::new() {
-            Ok(t) => typer_opt = Some(t),
-            Err(e) => eprintln!("[dicta] teclado virtual no disponible: {e}"),
-        }
-    }
+    let mut type_failed = false;
+    let mut typed_any = false;
     let mut committed = String::new();
     let mut had_words = false;
     let mut last_write = Instant::now() - Duration::from_secs(1);
@@ -139,7 +156,16 @@ fn worker_main(
                 }
                 st.level = audio::rms(&samples).max(st.level * 0.5);
                 let evs = session.push(&samples);
-                handle_events(evs, &mut st, &mut committed, &mut had_words, &mut typer_opt, &cfg);
+                handle_events(
+                    evs,
+                    &mut st,
+                    &mut committed,
+                    &mut had_words,
+                    &shared_typer,
+                    &mut type_failed,
+                    &mut typed_any,
+                    &cfg,
+                );
                 if last_write.elapsed() >= Duration::from_millis(35) {
                     state::write_state(&st);
                     last_write = Instant::now();
@@ -169,10 +195,28 @@ fn worker_main(
             continue;
         }
         let evs = session.push(&samples);
-        handle_events(evs, &mut st, &mut committed, &mut had_words, &mut typer_opt, &cfg);
+        handle_events(
+            evs,
+            &mut st,
+            &mut committed,
+            &mut had_words,
+            &shared_typer,
+            &mut type_failed,
+            &mut typed_any,
+            &cfg,
+        );
     }
     let evs = session.finish();
-    handle_events(evs, &mut st, &mut committed, &mut had_words, &mut typer_opt, &cfg);
+    handle_events(
+        evs,
+        &mut st,
+        &mut committed,
+        &mut had_words,
+        &shared_typer,
+        &mut type_failed,
+        &mut typed_any,
+        &cfg,
+    );
 
     if cancel.load(Ordering::Relaxed) {
         return Ok(());
@@ -181,7 +225,7 @@ fn worker_main(
         if !committed.is_empty() {
             typer::paste_text(&committed)?;
         }
-    } else if typer_opt.is_none() && !committed.is_empty() {
+    } else if type_failed && !typed_any && !committed.is_empty() {
         // sin uinput: caemos a pegar, así el texto no se pierde
         typer::paste_text(&committed)?;
     }
@@ -192,6 +236,7 @@ fn begin_dictation(
     cfg: &Config,
     asr_loaded: &mut Option<Arc<Asr>>,
     state: &mut RuntimeState,
+    shared_typer: &SharedTyper,
     tx: &Sender<Incoming>,
 ) -> Option<Worker> {
     let pack_ok = catalog::pack_for_language(&cfg.language)
@@ -244,8 +289,9 @@ fn begin_dictation(
     let cancel2 = cancel.clone();
     let cfg2 = cfg.clone();
     let tx2 = tx.clone();
+    let shared = shared_typer.clone();
     let handle = thread::spawn(move || {
-        let res = worker_main(asr, cfg2, stop2, cancel2);
+        let res = worker_main(asr, cfg2, stop2, cancel2, shared);
         let _ = tx2.send(Incoming::WorkerDone(res));
     });
     Some(Worker { stop, cancel, handle: Some(handle) })
@@ -355,6 +401,20 @@ pub fn run() -> Result<(), String> {
     sync_model(&cfg, &mut asr_loaded, &mut state);
     state::write_state(&state);
 
+    // Teclado virtual persistente: se crea una vez (con su espera de enumeración)
+    // y se reutiliza en todas las dictadas.
+    let shared_typer: SharedTyper = Arc::new(Mutex::new(None));
+    if cfg.output_mode == OutputMode::Type {
+        match typer::Typer::new() {
+            Ok(t) => {
+                if let Ok(mut g) = shared_typer.lock() {
+                    *g = Some(t);
+                }
+            }
+            Err(e) => eprintln!("[dicta] teclado virtual no disponible: {e}"),
+        }
+    }
+
     let mut worker: Option<Worker> = None;
     eprintln!("[dicta] daemon listo (idioma={}, modelo_cargado={})", cfg.language, state.model_loaded);
 
@@ -366,7 +426,7 @@ pub fn run() -> Result<(), String> {
                 match cfg.ptt_mode {
                     PttMode::Hold => {
                         if pressed && worker.is_none() {
-                            if let Some(w) = begin_dictation(&cfg, &mut asr_loaded, &mut state, &tx) {
+                            if let Some(w) = begin_dictation(&cfg, &mut asr_loaded, &mut state, &shared_typer, &tx) {
                                 worker = Some(w);
                             }
                         } else if !pressed && active {
@@ -377,7 +437,7 @@ pub fn run() -> Result<(), String> {
                     }
                     PttMode::Toggle => {
                         if pressed {
-                            toggle(&cfg, &mut asr_loaded, &mut state, &mut worker, &tx);
+                            toggle(&cfg, &mut asr_loaded, &mut state, &mut worker, &shared_typer, &tx);
                         }
                     }
                 }
@@ -418,12 +478,12 @@ pub fn run() -> Result<(), String> {
                 let mut quit = false;
                 let response: String = match cmd.as_str() {
                     "toggle" | "click" => {
-                        toggle(&cfg, &mut asr_loaded, &mut state, &mut worker, &tx);
+                        toggle(&cfg, &mut asr_loaded, &mut state, &mut worker, &shared_typer, &tx);
                         "ok".into()
                     }
                     "start" => {
                         if worker.is_none() {
-                            if let Some(w) = begin_dictation(&cfg, &mut asr_loaded, &mut state, &tx) {
+                            if let Some(w) = begin_dictation(&cfg, &mut asr_loaded, &mut state, &shared_typer, &tx) {
                                 worker = Some(w);
                             }
                         }
@@ -504,6 +564,7 @@ fn toggle(
     asr_loaded: &mut Option<Arc<Asr>>,
     state: &mut RuntimeState,
     worker: &mut Option<Worker>,
+    shared_typer: &SharedTyper,
     tx: &Sender<Incoming>,
 ) {
     if let Some(w) = worker.as_ref() {
@@ -512,7 +573,7 @@ fn toggle(
         }
         return;
     }
-    if let Some(w) = begin_dictation(cfg, asr_loaded, state, tx) {
+    if let Some(w) = begin_dictation(cfg, asr_loaded, state, shared_typer, tx) {
         *worker = Some(w);
     }
 }
