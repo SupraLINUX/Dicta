@@ -108,7 +108,9 @@ Window {
         border.width: 1
         border.color: Qt.rgba(1, 1, 1, 0.16)
 
-        // Arrastrar con el mouse para mover la cápsula
+        // Arrastrar con el mouse para mover la cápsula. Los eventos se
+        // agrupan una vez por frame (~16 ms): mover la superficie en Wayland
+        // es asíncrono y aplicar cada evento por separado la hacía saltar.
         MouseArea {
             id: dragArea
             anchors.fill: parent
@@ -116,25 +118,64 @@ Window {
             cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
             property real grabDX: 0
             property real grabDY: 0
+            property real lastX: 0
+            property real lastY: 0
+            property bool hasPending: false
+
+            Timer {
+                id: dragTick
+                interval: 16
+                repeat: false
+                onTriggered: {
+                    if (!dragArea.pressed || !dragArea.hasPending) {
+                        return;
+                    }
+                    dragArea.hasPending = false;
+                    const dx = dragArea.lastX - dragArea.grabDX;
+                    const dy = dragArea.lastY - dragArea.grabDY;
+                    if (dx !== 0) {
+                        hud.posX = hud.posX + dx;
+                    }
+                    if (dy !== 0) {
+                        hud.posY = hud.posY + dy;
+                    }
+                }
+            }
 
             onPressed: function(mouse) {
                 grabDX = mouse.x;
                 grabDY = mouse.y;
+                lastX = mouse.x;
+                lastY = mouse.y;
+                hasPending = false;
+                dragTick.stop();
                 hud.dragging = true;
             }
             onPositionChanged: function(mouse) {
                 if (!pressed) {
                     return;
                 }
-                hud.posX = hud.posX + mouse.x - grabDX;
-                hud.posY = hud.posY + mouse.y - grabDY;
+                lastX = mouse.x;
+                lastY = mouse.y;
+                hasPending = true;
+                if (!dragTick.running) {
+                    dragTick.start();
+                }
             }
             onReleased: {
+                if (hasPending) {
+                    hud.posX = hud.posX + (lastX - grabDX);
+                    hud.posY = hud.posY + (lastY - grabDY);
+                    hasPending = false;
+                }
+                dragTick.stop();
                 hud.dragging = false;
                 hud.applyPosition();
                 hud.savePosition();
             }
             onCanceled: {
+                dragTick.stop();
+                hasPending = false;
                 hud.dragging = false;
             }
         }
