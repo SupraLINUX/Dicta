@@ -98,6 +98,9 @@ KCM.SimpleKCM {
         connectedSources: []
         onNewData: function(source, data) {
             page.handleOutput(source, data && data.stdout ? data.stdout : "");
+            // el engine executable deja la fuente conectada tras terminar;
+            // la desconectamos para poder repetir el mismo comando
+            exec.disconnectSource(source);
         }
     }
 
@@ -162,6 +165,8 @@ KCM.SimpleKCM {
             onModelsLoaded(out);
         } else if (source === "dicta sources") {
             onSourcesLoaded(out);
+        } else if (source === "cat /dev/shm/dicta-download.json") {
+            onDownloadStatus(out);
         } else if (source.indexOf("dicta download ") === 0) {
             downloading = false;
             pollDownload();
@@ -265,37 +270,31 @@ KCM.SimpleKCM {
     }
 
     function pollDownload() {
-        const xhr = new XMLHttpRequest();
-        xhr.onreadystatechange = function() {
-            if (xhr.readyState !== XMLHttpRequest.DONE) {
-                return;
+        // XHR sobre file:// está bloqueado por defecto en Qt 6; leemos con cat.
+        exec.connectSource("cat /dev/shm/dicta-download.json");
+    }
+
+    function onDownloadStatus(text) {
+        try {
+            const st = JSON.parse(text);
+            if ((st.updated_ms || 0) < dlStartedMs - 500) {
+                return; // estado viejo de una descarga anterior
             }
-            if (xhr.status !== 0 && xhr.status !== 200) {
-                return;
+            dlState = st.state || "idle";
+            dlFile = st.file || "";
+            dlPercent = st.percent || 0;
+            dlDone = st.downloaded || 0;
+            dlTotal = st.total || 0;
+            dlError = st.error || "";
+            if (dlState === "error") {
+                downloading = false;
+            } else if (dlState === "done" && downloading) {
+                downloading = false;
+                run("dicta models --json");
             }
-            try {
-                const st = JSON.parse(xhr.responseText);
-                if ((st.updated_ms || 0) < dlStartedMs - 500) {
-                    return; // estado viejo de una descarga anterior
-                }
-                dlState = st.state || "idle";
-                dlFile = st.file || "";
-                dlPercent = st.percent || 0;
-                dlDone = st.downloaded || 0;
-                dlTotal = st.total || 0;
-                dlError = st.error || "";
-                if (dlState === "error") {
-                    downloading = false;
-                } else if (dlState === "done" && downloading) {
-                    downloading = false;
-                    run("dicta models --json");
-                }
-            } catch (e) {
-                // archivo a medio escribir
-            }
-        };
-        xhr.open("GET", "file:///dev/shm/dicta-download.json", true);
-        xhr.send();
+        } catch (e) {
+            // archivo a medio escribir o inexistente
+        }
     }
 
     function openLanguageDialog() {

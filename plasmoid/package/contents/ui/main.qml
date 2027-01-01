@@ -1,5 +1,8 @@
 import QtQuick
+import QtQuick.Layouts
 import org.kde.plasma.plasmoid
+import org.kde.plasma.plasma5support as Plasma5Support
+import org.kde.kirigami as Kirigami
 
 PlasmoidItem {
     id: root
@@ -14,12 +17,19 @@ PlasmoidItem {
 
     readonly property bool daemonBusy: daemonState === "recording" || daemonState === "transcribing"
 
-    preferredRepresentation: compactRepresentation
+    // Sin fullRepresentation, Plasma considera que el contenido directo de
+    // main.qml es la única representación (no usa compactRepresentation).
+    // Por eso el icono va acá como hijo directo: sin popup, clic = dictar/detener.
+    // El clic derecho sigue mostrando el menú de Plasma con "Configurar Dicta…".
+    implicitWidth: Kirigami.Units.iconSizes.medium
+    implicitHeight: Kirigami.Units.iconSizes.medium
+    Layout.minimumWidth: Kirigami.Units.iconSizes.medium
+    Layout.minimumHeight: Kirigami.Units.iconSizes.medium
+    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
 
-    // Sin fullRepresentation: el clic izquierdo en el icono no abre ningún
-    // popup, es directamente dictar/detener (toggle). El clic derecho sigue
-    // mostrando el menú de Plasma con "Configurar Dicta…".
-    compactRepresentation: CompactRepresentation {
+    CompactRepresentation {
+        anchors.fill: parent
         daemonState: root.daemonState
         level: root.micLevel
     }
@@ -28,6 +38,38 @@ PlasmoidItem {
     Plasmoid.title: "Dicta"
     toolTipMainText: "Dicta"
     toolTipSubText: root.stateLabel()
+
+    // Lectura del estado en /dev/shm con el engine "executable" (cat), porque
+    // Qt 6 bloquea XMLHttpRequest sobre file:// salvo QML_XHR_ALLOW_FILE_READ=1.
+    Plasma5Support.DataSource {
+        id: stateSource
+        engine: "executable"
+        connectedSources: []
+        onNewData: function(source, data) {
+            if (source !== "cat /dev/shm/dicta-state.json") {
+                return;
+            }
+            const out = data && data.stdout ? data.stdout : "";
+            try {
+                const s = JSON.parse(out);
+                root.daemonState = s.state || "offline";
+                root.partialText = s.partial || "";
+                root.committedText = s.committed || "";
+                root.micLevel = s.level || 0;
+                root.message = s.message || "";
+                root.language = s.language || "";
+                root.modelLoaded = !!s.model_loaded;
+            } catch (e) {
+                // salida vacía o archivo a medio escribir: se reintenta en el próximo tick
+            }
+            // el engine executable deja la fuente conectada tras terminar; la
+            // desconectamos para poder volver a ejecutar el mismo comando
+            stateSource.disconnectSource(source);
+        }
+        function poll() {
+            connectSource("cat /dev/shm/dicta-state.json");
+        }
+    }
 
     function stateLabel() {
         switch (daemonState) {
@@ -40,39 +82,12 @@ PlasmoidItem {
         }
     }
 
-    function refreshState() {
-        var xhr = new XMLHttpRequest();
-        xhr.onreadystatechange = function() {
-            if (xhr.readyState !== XMLHttpRequest.DONE) {
-                return;
-            }
-            if (xhr.status === 0 || xhr.status === 200) {
-                try {
-                    var s = JSON.parse(xhr.responseText);
-                    root.daemonState = s.state || "offline";
-                    root.partialText = s.partial || "";
-                    root.committedText = s.committed || "";
-                    root.micLevel = s.level || 0;
-                    root.message = s.message || "";
-                    root.language = s.language || "";
-                    root.modelLoaded = !!s.model_loaded;
-                } catch (e) {
-                    // archivo a medio escribir: se reintenta en el próximo tick
-                }
-            } else {
-                root.daemonState = "offline";
-            }
-        };
-        xhr.open("GET", "file:///dev/shm/dicta-state.json", true);
-        xhr.send();
-    }
-
     Timer {
-        interval: (root.daemonBusy || root.expanded) ? 80 : 500
+        interval: (root.daemonBusy || root.expanded) ? 90 : 500
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: root.refreshState()
+        onTriggered: stateSource.poll()
     }
 
     Hud {

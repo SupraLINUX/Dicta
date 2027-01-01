@@ -18,11 +18,6 @@ MouseArea {
     readonly property color idleColor: Kirigami.Theme.textColor
     readonly property color activeColor: Qt.darker(Kirigami.Theme.textColor, 1.9)
 
-    Layout.minimumWidth: Kirigami.Units.iconSizes.medium
-    Layout.minimumHeight: Kirigami.Units.iconSizes.medium
-    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-
     hoverEnabled: true
 
     Plasma5Support.DataSource {
