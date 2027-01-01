@@ -72,6 +72,7 @@ dicta download es                 # descarga el pack del idioma (+ VAD) con prog
 dicta transcribe archivo.wav      # transcribir un WAV (16 kHz o se remuestrea)
 dicta daemon                      # servicio residente (PTT + socket)
 dicta toggle                      # disparar/parar dictado vía socket
+dicta unload                      # liberar el modelo de la RAM (clic en el icono lo recarga)
 dicta state                       # estado actual de la cápsula/daemon
 dicta sources                     # micrófonos disponibles (JSON)
 dicta type "texto" [--ctrl-s]     # (diagnóstico) escribe texto en la ventana enfocada

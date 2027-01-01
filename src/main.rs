@@ -31,6 +31,8 @@ enum Cmd {
     Stop,
     /// Cancela el dictado en curso
     Cancel,
+    /// Libera el modelo de la RAM (el dictado queda desactivado hasta recargarlo)
+    Unload,
     /// Muestra el estado actual (JSON)
     State,
     /// Prueba en primer plano: graba hasta Enter y muestra el texto
@@ -110,6 +112,7 @@ fn run(cmd: Cmd) -> Result<(), String> {
         Cmd::Start => send("start"),
         Cmd::Stop => send("stop"),
         Cmd::Cancel => send("cancel"),
+        Cmd::Unload => send("unload"),
         Cmd::State => {
             let st = dicta::state::read_state();
             println!("{}", serde_json::to_string_pretty(&st).map_err(|e| e.to_string())?);

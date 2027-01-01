@@ -301,10 +301,14 @@ fn begin_dictation(
     Some(Worker { stop, cancel, handle: Some(handle) })
 }
 
-fn sync_model(cfg: &Config, asr_loaded: &mut Option<Arc<Asr>>, state: &mut RuntimeState) {
+fn apply_cfg_to_state(cfg: &Config, state: &mut RuntimeState) {
     state.hud = cfg.hud;
     state.hud_anchor = cfg.hud_anchor.clone();
     state.icon_theme = cfg.icon_theme.clone();
+}
+
+fn sync_model(cfg: &Config, asr_loaded: &mut Option<Arc<Asr>>, state: &mut RuntimeState) {
+    apply_cfg_to_state(cfg, state);
     if cfg.model_load == ModelLoad::Ondemand {
         *asr_loaded = None;
         state.model_loaded = false;
@@ -431,21 +435,25 @@ pub fn run() -> Result<(), String> {
         match incoming {
             Ok(Incoming::Ptt(pressed)) => {
                 let active = state.state == "recording";
-                match cfg.ptt_mode {
-                    PttMode::Hold => {
-                        if pressed && worker.is_none() {
-                            if let Some(w) = begin_dictation(&cfg, &mut asr_loaded, &mut state, &shared_typer, &tx) {
-                                worker = Some(w);
-                            }
-                        } else if !pressed && active {
-                            if let Some(w) = worker.as_ref() {
-                                w.stop.store(true, Ordering::Relaxed);
+                if pressed && state.state == "unloaded" {
+                    notify("Dicta", "El modelo está liberado. Hacé clic en el icono para cargarlo.");
+                } else {
+                    match cfg.ptt_mode {
+                        PttMode::Hold => {
+                            if pressed && worker.is_none() {
+                                if let Some(w) = begin_dictation(&cfg, &mut asr_loaded, &mut state, &shared_typer, &tx) {
+                                    worker = Some(w);
+                                }
+                            } else if !pressed && active {
+                                if let Some(w) = worker.as_ref() {
+                                    w.stop.store(true, Ordering::Relaxed);
+                                }
                             }
                         }
-                    }
-                    PttMode::Toggle => {
-                        if pressed {
-                            toggle(&cfg, &mut asr_loaded, &mut state, &mut worker, &shared_typer, &tx);
+                        PttMode::Toggle => {
+                            if pressed {
+                                toggle(&cfg, &mut asr_loaded, &mut state, &mut worker, &shared_typer, &tx);
+                            }
                         }
                     }
                 }
@@ -491,9 +499,26 @@ pub fn run() -> Result<(), String> {
                         toggle(&cfg, &mut asr_loaded, &mut state, &mut worker, &shared_typer, &tx);
                         "ok".into()
                     }
+                    "unload" => {
+                        if worker.is_none() && state.state == "idle" && state.model_loaded {
+                            asr_loaded = None;
+                            state.model_loaded = false;
+                            state.state = "unloaded".into();
+                            state.message.clear();
+                            state.partial.clear();
+                            state.committed.clear();
+                            state.level = 0.0;
+                            state::write_state(&state);
+                            "ok".into()
+                        } else {
+                            "error: no se puede liberar el modelo ahora".into()
+                        }
+                    }
                     "start" => {
                         if worker.is_none() {
-                            if let Some(w) = begin_dictation(&cfg, &mut asr_loaded, &mut state, &shared_typer, &tx) {
+                            if state.state == "unloaded" {
+                                toggle(&cfg, &mut asr_loaded, &mut state, &mut worker, &shared_typer, &tx);
+                            } else if let Some(w) = begin_dictation(&cfg, &mut asr_loaded, &mut state, &shared_typer, &tx) {
                                 worker = Some(w);
                             }
                         }
@@ -545,7 +570,14 @@ pub fn run() -> Result<(), String> {
                     cfg = new_cfg;
                     current_key.store(cfg.ptt_key, Ordering::Relaxed);
                     if worker.is_none() {
-                        sync_model(&cfg, &mut asr_loaded, &mut state);
+                        if state.state == "unloaded" {
+                            apply_cfg_to_state(&cfg, &mut state);
+                            if cfg.model_load == ModelLoad::Ondemand {
+                                state.state = "idle".into();
+                            }
+                        } else {
+                            sync_model(&cfg, &mut asr_loaded, &mut state);
+                        }
                         state.language = cfg.language.clone();
                         state::write_state(&state);
                     }
@@ -580,6 +612,26 @@ fn toggle(
     if let Some(w) = worker.as_ref() {
         if state.state == "recording" {
             w.stop.store(true, Ordering::Relaxed);
+        }
+        return;
+    }
+    // Con el modelo liberado, el clic lo vuelve a cargar en RAM (no graba).
+    if state.state == "unloaded" {
+        match Asr::load(&cfg.language, cfg.threads) {
+            Ok(a) => {
+                *asr_loaded = Some(Arc::new(a));
+                state.model_loaded = true;
+                state.state = "idle".into();
+                state.language = cfg.language.clone();
+                state.message.clear();
+                state::write_state(state);
+            }
+            Err(e) => {
+                state.state = "error".into();
+                state.message = e.clone();
+                state::write_state(state);
+                notify("Dicta", &e);
+            }
         }
         return;
     }

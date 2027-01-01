@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.kirigami as Kirigami
 
@@ -42,6 +43,28 @@ PlasmoidItem {
         daemonState: root.daemonState
         level: root.micLevel
         iconTheme: root.iconTheme
+    }
+
+    // Acción en el menú contextual (clic derecho): liberar / recargar el modelo
+    Plasmoid.contextualActions: [
+        PlasmaCore.Action {
+            text: root.daemonState === "unloaded"
+                ? i18n("Cargar modelo en la memoria")
+                : i18n("Liberar modelo de la memoria")
+            icon.name: root.daemonState === "unloaded" ? "download" : "edit-clear"
+            enabled: root.daemonState === "unloaded"
+                || (root.modelLoaded && root.daemonState !== "recording" && root.daemonState !== "transcribing")
+            onTriggered: actionSource.connectSource(root.daemonState === "unloaded" ? "dicta toggle" : "dicta unload")
+        }
+    ]
+
+    Plasma5Support.DataSource {
+        id: actionSource
+        engine: "executable"
+        connectedSources: []
+        onNewData: function(source, data) {
+            actionSource.disconnectSource(source);
+        }
     }
 
     Plasmoid.icon: "audio-input-microphone"
@@ -123,6 +146,7 @@ PlasmoidItem {
         case "recording": return i18n("Grabando…");
         case "transcribing": return i18n("Transcribiendo…");
         case "no-model": return i18n("Sin modelo de voz");
+        case "unloaded": return i18n("Modelo liberado (clic para cargar)");
         case "error": return i18n("Error");
         case "offline": return i18n("El servicio no está corriendo");
         default: return language.length > 0 ? i18n("Listo (%1)", language.toUpperCase()) : i18n("Listo");

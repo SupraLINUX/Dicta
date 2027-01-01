@@ -42,7 +42,7 @@ MouseArea {
         level: compact.level
         idleColor: compact.idleColor
         activeColor: compact.activeColor
-        opacity: compact.daemonState === "offline" ? 0.45 : 1.0
+        opacity: (compact.daemonState === "offline" || compact.daemonState === "unloaded") ? 0.45 : 1.0
     }
 
     onClicked: exec.connectSource("dicta toggle")
