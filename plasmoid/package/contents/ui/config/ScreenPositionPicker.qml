@@ -11,7 +11,7 @@ Item {
     property string value: "right"
     signal selected(string anchor)
 
-    readonly property var anchors: [
+    readonly property var anchorNames: [
         "top-left", "top", "top-right",
         "left", "center", "right",
         "bottom-left", "bottom", "bottom-right"
@@ -68,7 +68,7 @@ Item {
                             width: 18
                             height: 18
                             radius: 5
-                            color: root.anchors[cell.index] === root.value
+                            color: root.anchorNames[cell.index] === root.value
                                 ? Kirigami.Theme.highlightColor
                                 : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
                                            Kirigami.Theme.textColor.b, dotMouse.containsMouse ? 0.55 : 0.30)
@@ -79,7 +79,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.selected(root.anchors[cell.index])
+                            onClicked: root.selected(root.anchorNames[cell.index])
                         }
                     }
                 }
