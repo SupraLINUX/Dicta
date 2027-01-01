@@ -1,0 +1,14 @@
+[Unit]
+Description=Dicta — dictado por voz local (TinyASR)
+PartOf=graphical-session.target
+After=graphical-session.target pipewire.service
+
+[Service]
+Type=simple
+ExecStart=__DICTA_BIN__ daemon
+Restart=on-failure
+RestartSec=2
+Environment=XDG_RUNTIME_DIR=/run/user/%U
+
+[Install]
+WantedBy=graphical-session.target

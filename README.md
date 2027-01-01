@@ -1,0 +1,92 @@
+# Dicta
+
+Dictado por voz local, simple y bonito para **KDE Plasma 6 + Wayland**, hecho con
+[TinyASR](https://huggingface.co/TelegramMessenger/TinyASR): apretás una tecla, hablás y
+el texto aparece donde tenés el cursor.
+
+Es la versión mínima y "estilo macOS" de la idea de
+[dictee](https://github.com/rcspam/dictee): sin pipeline de post-proceso, sin traducción,
+sin reuniones, sin diarización, sin 7 servicios. Un solo binario Rust + un plasmoid QML.
+
+## Qué hace (v0.1 — esqueleto funcional)
+
+- **Push-to-talk global** por evdev (mantener o toggle; por defecto `F9`).
+- **Cápsula HUD flotante** (layer-shell) con medidor de micrófono y texto en vivo.
+- **Escritura en vivo** en la app enfocada con un teclado virtual `uinput`
+  (las palabras confirmadas se escriben; la frase abierta se ve en la cápsula).
+  Usa el layout activo de KDE (`kxkbrc`) vía `xkbcommon` + compose para acentos;
+  modo alternativo: pegar desde portapapeles (Klipper) + Ctrl+V.
+- **Modelo TinyASR** (INT4 Zipformer, ~30 MiB por pack): español + inglés instalados
+  de entrada (`en-es-it-pt` + `en-ru-uk`), con VAD Silero.
+- **Idioma**: la primera vez se elige según el idioma de Plasma; después manda el usuario.
+- **Idiomas**: cambiar entre los packs instalados, descargar otros con progreso y
+  borrar cualquiera.
+- **Carga del modelo**: "Siempre listo" (en RAM, ~55–120 MiB) o "Al dictar".
+- **Ajustes** desde clic derecho en el icono → Configurar Dicta…
+
+### Estado del esqueleto y próximos pasos
+
+Verificado en esta máquina (KDE Plasma 6.6 Wayland, SupraLINUX):
+
+- `cargo build --release` y tests OK.
+- Descarga real de packs desde Hugging Face con barra de progreso y descompresión.
+- `dicta transcribe` con TinyASR (español e inglés, ~0.3 s por frase).
+- Daemon con modelo "siempre listo" / "al dictar", socket de control, estado en
+  `/dev/shm/dicta-state.json`, `dicta toggle`, servicio systemd de usuario.
+- Plasmoid instalado con `kpackagetool6`; QML validado con `qmllint`.
+
+Pendiente para la próxima iteración:
+
+- Grab + re-emisión por uinput en el PTT evdev (hoy escucha sin grab: la tecla
+  también llega a la app enfocada) y captura de tecla desde Configuraciones.
+- Ver en vivo la cápsula HUD y el popup dentro de plasmashell (falta pulido visual).
+- Hotplug de teclados, cancelar descarga, traducción de la UI del plasmoid.
+
+## Construir
+
+```bash
+cargo build --release
+# binario: target/release/dicta
+```
+
+## Uso rápido (CLI)
+
+```bash
+dicta config show                 # ver configuración
+dicta config set language es      # idioma
+dicta models                      # packs disponibles / instalados
+dicta download es                 # descarga el pack del idioma (+ VAD) con progreso
+dicta transcribe archivo.wav      # transcribir un WAV (16 kHz o se remuestrea)
+dicta daemon                      # servicio residente (PTT + socket)
+dicta toggle                      # disparar/parar dictado vía socket
+dicta state                       # estado actual de la cápsula/daemon
+dicta sources                     # micrófonos disponibles (JSON)
+```
+
+## Instalar
+
+```bash
+./scripts/install.sh
+```
+
+Instala el binario en `~/.local/bin/dicta` (o `/usr/local/bin` si se corre con sudo),
+el plasmoid con `kpackagetool6`, el servicio de usuario `dicta.service`, una regla udev
+para `/dev/uinput` y descarga los packs de español e inglés.
+
+## Estructura
+
+- `src/` — core Rust: configuración, catálogo/descarga de modelos, ASR TinyASR,
+  captura con `pw-record`, teclado virtual `uinput` + `xkbcommon`, PTT `evdev`,
+  daemon/socket/estado.
+- `vendor/tinyasr/` — copia del crate `tinyasr` de [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr)
+  (Apache-2.0, sin los modelos) como dependencia local.
+- `plasmoid/package/` — plasmoid KDE Plasma 6: icono en panel, cápsula HUD y
+  página de configuración.
+- `data/` — unidad systemd de usuario y regla udev.
+- `scripts/` — instalación/desinstalación.
+
+## Créditos
+
+- [tinyasr](https://github.com/dkaraush/tinyasr) por dkaraush — Apache-2.0.
+- Modelos TinyASR de [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) — Apache-2.0.
+- Silero VAD — MIT.
