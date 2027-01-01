@@ -20,6 +20,9 @@ pub struct RuntimeState {
     pub model_loaded: bool,
     /// Si está activada la cápsula flotante (HUD) al dictar.
     pub hud: bool,
+    /// Posición guardada de la cápsula HUD (-1 = automática).
+    pub hud_x: i32,
+    pub hud_y: i32,
     /// Tema del icono del panel: bars | wave | aura
     pub icon_theme: String,
     pub message: String,
@@ -36,6 +39,8 @@ impl Default for RuntimeState {
             level: 0.0,
             model_loaded: false,
             hud: false,
+            hud_x: -1,
+            hud_y: -1,
             icon_theme: "aura".into(),
             message: String::new(),
             updated_ms: 0,

@@ -3,10 +3,12 @@ import QtQuick.Layouts
 import QtQuick.Window
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
+import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.layershell 1.0 as LayerShell
 
-// Cápsula flotante opcional: aparece del lado derecho de la pantalla mientras
-// se dicta (si está activada en Configuraciones) y desaparece al soltar.
+// Cápsula flotante opcional (se activa en Configuraciones). Aparece mientras
+// se dicta y se puede arrastrar con el mouse a cualquier lugar de la pantalla;
+// la posición queda guardada en la config (hud_x / hud_y).
 Window {
     id: hud
 
@@ -17,6 +19,13 @@ Window {
     property string language: ""
     property bool showHud: false
 
+    // posición guardada desde la config (-1 = automática: derecha, centrada)
+    property real savedX: -1
+    property real savedY: -1
+    property real posX: -1
+    property real posY: -1
+    property bool dragging: false
+
     readonly property bool active: state === "recording" || state === "transcribing"
     visible: showHud && active
 
@@ -25,13 +34,70 @@ Window {
     flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus | Qt.Tool
     color: "transparent"
 
-    // Solo anclado a la derecha: layer-shell la centra verticalmente.
-    LayerShell.Window.anchors: LayerShell.Window.AnchorRight
+    // Anclada arriba-izquierda: los márgenes de layer-shell la posicionan en
+    // cualquier coordenada (x, y) y el arrastre los va actualizando.
+    LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorLeft
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
     LayerShell.Window.exclusionZone: -1
 
+    Plasma5Support.DataSource {
+        id: exec
+        engine: "executable"
+        connectedSources: []
+        onNewData: function(source, data) {
+            exec.disconnectSource(source);
+        }
+    }
+
+    function clamp(v, lo, hi) {
+        return Math.max(lo, Math.min(hi, v));
+    }
+
+    function applyPosition() {
+        const sw = (screen && screen.width) ? screen.width : 1920;
+        const sh = (screen && screen.height) ? screen.height : 1080;
+        if (posX < 0) {
+            posX = Math.round(sw - width - 18);
+        }
+        if (posY < 0) {
+            posY = Math.round((sh - height) / 2);
+        }
+        posX = clamp(posX, 0, Math.max(0, sw - width));
+        posY = clamp(posY, 0, Math.max(0, sh - height));
+        LayerShell.Window.margins = ({ left: Math.round(posX), top: Math.round(posY), right: 0, bottom: 0 });
+    }
+
+    function savePosition() {
+        exec.connectSource("dicta config set hud_x " + Math.round(posX));
+        exec.connectSource("dicta config set hud_y " + Math.round(posY));
+    }
+
+    onPosXChanged: applyPosition()
+    onPosYChanged: applyPosition()
+    onWidthChanged: applyPosition()
+    onHeightChanged: applyPosition()
+    onSavedXChanged: {
+        if (!dragging && savedX >= 0) {
+            posX = savedX;
+            applyPosition();
+        }
+    }
+    onSavedYChanged: {
+        if (!dragging && savedY >= 0) {
+            posY = savedY;
+            applyPosition();
+        }
+    }
+    onVisibleChanged: {
+        if (visible) {
+            applyPosition();
+        }
+    }
+    Component.onCompleted: applyPosition()
+
     Rectangle {
+        id: pill
         anchors.fill: parent
         anchors.leftMargin: 4
         anchors.topMargin: 4
@@ -41,6 +107,37 @@ Window {
         color: Qt.rgba(0.09, 0.09, 0.11, 0.90)
         border.width: 1
         border.color: Qt.rgba(1, 1, 1, 0.16)
+
+        // Arrastrar con el mouse para mover la cápsula
+        MouseArea {
+            id: dragArea
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton
+            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+            property real grabDX: 0
+            property real grabDY: 0
+
+            onPressed: function(mouse) {
+                grabDX = mouse.x;
+                grabDY = mouse.y;
+                hud.dragging = true;
+            }
+            onPositionChanged: function(mouse) {
+                if (!pressed) {
+                    return;
+                }
+                hud.posX = hud.posX + mouse.x - grabDX;
+                hud.posY = hud.posY + mouse.y - grabDY;
+            }
+            onReleased: {
+                hud.dragging = false;
+                hud.applyPosition();
+                hud.savePosition();
+            }
+            onCanceled: {
+                hud.dragging = false;
+            }
+        }
 
         RowLayout {
             anchors.fill: parent

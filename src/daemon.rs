@@ -117,6 +117,8 @@ fn worker_main(
         language: cfg.language.clone(),
         model_loaded: true,
         hud: cfg.hud,
+        hud_x: cfg.hud_x,
+        hud_y: cfg.hud_y,
         icon_theme: cfg.icon_theme.clone(),
         ..Default::default()
     };
@@ -277,6 +279,8 @@ fn begin_dictation(
     state.state = "recording".into();
     state.language = cfg.language.clone();
     state.hud = cfg.hud;
+    state.hud_x = cfg.hud_x;
+    state.hud_y = cfg.hud_y;
     state.icon_theme = cfg.icon_theme.clone();
     state.partial.clear();
     state.committed.clear();
@@ -301,6 +305,8 @@ fn begin_dictation(
 
 fn sync_model(cfg: &Config, asr_loaded: &mut Option<Arc<Asr>>, state: &mut RuntimeState) {
     state.hud = cfg.hud;
+    state.hud_x = cfg.hud_x;
+    state.hud_y = cfg.hud_y;
     state.icon_theme = cfg.icon_theme.clone();
     if cfg.model_load == ModelLoad::Ondemand {
         *asr_loaded = None;
@@ -398,6 +404,8 @@ pub fn run() -> Result<(), String> {
         state: "idle".into(),
         language: cfg.language.clone(),
         hud: cfg.hud,
+        hud_x: cfg.hud_x,
+        hud_y: cfg.hud_y,
         icon_theme: cfg.icon_theme.clone(),
         ..Default::default()
     };
@@ -470,6 +478,8 @@ pub fn run() -> Result<(), String> {
                     }
                 }
                 state.hud = cfg.hud;
+                state.hud_x = cfg.hud_x;
+                state.hud_y = cfg.hud_y;
                 state.icon_theme = cfg.icon_theme.clone();
                 if cfg.model_load == ModelLoad::Ondemand {
                     asr_loaded = None;

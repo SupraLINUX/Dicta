@@ -79,7 +79,11 @@ enum ConfigCmd {
     /// Muestra una clave
     Get { key: String },
     /// Cambia una clave
-    Set { key: String, value: String },
+    Set {
+        key: String,
+        #[arg(allow_hyphen_values = true)]
+        value: String,
+    },
     /// Muestra toda la configuración (JSON)
     Show,
     /// Muestra la configuración como líneas clave=valor (para la UI)
@@ -370,7 +374,7 @@ fn cmd_config(cmd: ConfigCmd) -> Result<(), String> {
         }
         ConfigCmd::Shell => {
             let cfg = dicta::config::Config::load_or_init()?;
-            for key in ["language", "ptt_key", "ptt_mode", "output_mode", "mic", "hud", "icon_theme", "model_load", "threads", "beam"] {
+            for key in ["language", "ptt_key", "ptt_mode", "output_mode", "mic", "hud", "hud_x", "hud_y", "icon_theme", "model_load", "threads", "beam"] {
                 println!("{key}={}", cfg.get(key)?);
             }
             Ok(())
