@@ -26,6 +26,7 @@ KCM.SimpleKCM {
     property string outputMode: "type"
     property string mic: ""
     property bool hud: false
+    property string hudAnchor: "right"
     property string iconTheme: "aura"
     property string modelLoad: "always"
 
@@ -197,6 +198,7 @@ KCM.SimpleKCM {
         outputMode = parsed.output_mode || "type";
         mic = parsed.mic || "";
         hud = parsed.hud === "true";
+        hudAnchor = parsed.hud_anchor || "right";
         iconTheme = parsed.icon_theme || "aura";
         modelLoad = parsed.model_load || "always";
         loading = false;
@@ -355,6 +357,9 @@ KCM.SimpleKCM {
         if (hud !== (cfg.hud === "true")) {
             run("dicta config set hud " + shq(hud ? "true" : "false"));
         }
+        if (hudAnchor !== (cfg.hud_anchor || "right")) {
+            run("dicta config set hud_anchor " + shq(hudAnchor));
+        }
         if (iconTheme !== (cfg.icon_theme || "aura")) {
             run("dicta config set icon_theme " + shq(iconTheme));
         }
@@ -368,6 +373,7 @@ KCM.SimpleKCM {
             output_mode: outputMode,
             mic: mic,
             hud: hud ? "true" : "false",
+            hud_anchor: hudAnchor,
             icon_theme: iconTheme,
             model_load: modelLoad
         };
@@ -471,10 +477,21 @@ KCM.SimpleKCM {
         PlasmaComponents3.CheckBox {
             id: hudCheck
             Kirigami.FormData.label: i18n("Cápsula en pantalla:")
-            text: i18n("Mostrar la cápsula flotante al dictar (lado derecho)")
+            text: i18n("Mostrar la cápsula flotante al dictar")
             enabled: !page.loading
             onToggled: {
                 page.hud = checked;
+                page.configurationChanged();
+            }
+        }
+
+        ScreenPositionPicker {
+            Kirigami.FormData.label: i18n("Posición de la cápsula:")
+            enabled: page.hud
+            opacity: page.hud ? 1.0 : 0.45
+            value: page.hudAnchor
+            onSelected: function(a) {
+                page.hudAnchor = a;
                 page.configurationChanged();
             }
         }

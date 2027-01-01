@@ -15,8 +15,7 @@ PlasmoidItem {
     property string language: ""
     property bool modelLoaded: false
     property bool hudEnabled: false
-    property real hudX: -1
-    property real hudY: -1
+    property string hudAnchor: "right"
     property string iconTheme: "aura"
 
     readonly property bool daemonBusy: daemonState === "recording" || daemonState === "transcribing"
@@ -65,8 +64,7 @@ PlasmoidItem {
                 root.language = s.language || "";
                 root.modelLoaded = !!s.model_loaded;
                 root.hudEnabled = !!s.hud;
-                root.hudX = (typeof s.hud_x === "number") ? s.hud_x : -1;
-                root.hudY = (typeof s.hud_y === "number") ? s.hud_y : -1;
+                root.hudAnchor = s.hud_anchor || "right";
                 root.iconTheme = s.icon_theme || "aura";
             } catch (e) {
                 // salida vacía o archivo a medio escribir: se reintenta en el próximo tick
@@ -102,8 +100,7 @@ PlasmoidItem {
     Hud {
         id: hud
         showHud: root.hudEnabled
-        savedX: root.hudX
-        savedY: root.hudY
+        anchor: root.hudAnchor
         iconTheme: root.iconTheme
         state: root.daemonState
         partialText: root.partialText

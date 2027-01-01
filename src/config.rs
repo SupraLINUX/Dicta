@@ -38,9 +38,9 @@ pub struct Config {
     pub mic: String,
     /// Mostrar la cápsula flotante (HUD) al dictar. Desactivada por defecto.
     pub hud: bool,
-    /// Posición guardada de la cápsula HUD; -1 = automática (derecha, centrada).
-    pub hud_x: i32,
-    pub hud_y: i32,
+    /// Posición de la cápsula HUD: esquinas, bordes o centro.
+    /// Valores: top-left, top, top-right, left, center, right, bottom-left, bottom, bottom-right
+    pub hud_anchor: String,
     /// Tema del icono del panel: bars | wave | aura
     pub icon_theme: String,
     pub model_load: ModelLoad,
@@ -59,8 +59,7 @@ impl Default for Config {
             output_mode: OutputMode::Type,
             mic: String::new(),
             hud: false,
-            hud_x: -1,
-            hud_y: -1,
+            hud_anchor: "right".into(),
             icon_theme: "aura".into(),
             model_load: ModelLoad::Always,
             threads: 0,
@@ -158,8 +157,7 @@ impl Config {
             "output_mode" => serde_json::to_string(&self.output_mode).unwrap_or_default().trim_matches('"').to_string(),
             "mic" => self.mic.clone(),
             "hud" => self.hud.to_string(),
-            "hud_x" => self.hud_x.to_string(),
-            "hud_y" => self.hud_y.to_string(),
+            "hud_anchor" => self.hud_anchor.clone(),
             "icon_theme" => self.icon_theme.clone(),
             "model_load" => serde_json::to_string(&self.model_load).unwrap_or_default().trim_matches('"').to_string(),
             "threads" => self.threads.to_string(),
@@ -201,8 +199,16 @@ impl Config {
                     _ => return Err(format!("valor booleano inválido (true|false): {v}")),
                 }
             }
-            "hud_x" => self.hud_x = v.parse().map_err(|_| format!("posición x inválida: {v}"))?,
-            "hud_y" => self.hud_y = v.parse().map_err(|_| format!("posición y inválida: {v}"))?,
+            "hud_anchor" => {
+                let a = v.to_ascii_lowercase();
+                const VALID: [&str; 9] = [
+                    "top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right",
+                ];
+                if !VALID.contains(&a.as_str()) {
+                    return Err(format!("posición inválida ({}): {v}", VALID.join("|")));
+                }
+                self.hud_anchor = a;
+            }
             "icon_theme" => {
                 let t = v.to_ascii_lowercase();
                 if !["bars", "wave", "aura"].contains(&t.as_str()) {
